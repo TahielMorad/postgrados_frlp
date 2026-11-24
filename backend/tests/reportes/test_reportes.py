@@ -106,3 +106,32 @@ def test_ejecutar_jobs_desde_admin(client, db, catalogo, coordinador):
     assert r.status_code == 200 and r.json()["resultado"]["evaluados"] == 0
     assert client.post("/api/v1/admin/jobs/no_existe/run", headers=auth(coordinador)).status_code == 404
     assert ejecutar_job("vencer_reservas", db) == {"vencidos": 0}
+
+
+def test_clase_con_fecha_futura_no_cuenta_como_asistencia_cargada(db, catalogo, docente, coordinador):
+    # RF-REP-003: la última clase dictada fue hace 20 días; una clase registrada a futuro no lo tapa.
+    s = _seminario_en_curso(db, docente)
+    db.add(Clase(seminario_id=s.id, fecha=hoy() - timedelta(days=20)))
+    db.add(Clase(seminario_id=s.id, fecha=hoy() + timedelta(days=10)))
+    db.commit()
+    assert notificar_asistencia_atrasada(db) == {"seminariosAtrasados": 1}
+
+
+def _seminario_con_nota_pendiente(db, docente, actas_en):
+    s = _seminario_en_curso(db, docente, actas_en=actas_en)
+    legajo = Legajo(cohorte_id="coh-2026", carrera_id="car-esp", dni="30000010", apellido="A", nombre="B",
+                    email="c@example.com", estado="ACTIVO")
+    db.add(legajo)
+    db.flush()
+    db.add(InscripcionSeminario(seminario_id=s.id, legajo_id=legajo.id))
+    db.commit()
+    return s
+
+
+def test_actas_a_48hs_exactas_avisa_al_docente_pero_no_a_coordinacion(db, catalogo, docente, coordinador):
+    # RF-DOC-004 dice <=48hs (docente); RF-REP-003 dice <48hs (coordinación).
+    from jobs.docente import recordar_actas
+
+    _seminario_con_nota_pendiente(db, docente, actas_en=2)
+    assert notificar_actas_a_coordinacion(db) == {"actasProximas": 0}
+    assert recordar_actas(db) == {"recordatorios": 1}

@@ -32,7 +32,12 @@ def seminarios_sin_asistencia(db: Session) -> list[Seminario]:
     )
     atrasados = []
     for s in en_curso:
-        ultima = db.query(func.max(Clase.fecha)).filter(Clase.seminario_id == s.id).scalar()
+        # Solo cuentan las clases ya dictadas: una clase con fecha futura no es asistencia cargada.
+        ultima = (
+            db.query(func.max(Clase.fecha))
+            .filter(Clase.seminario_id == s.id, Clase.fecha <= hoy_)
+            .scalar()
+        )
         if (ultima or s.fecha_inicio) < limite:
             atrasados.append(s)
     return atrasados
@@ -69,7 +74,8 @@ def notificar_asistencia_atrasada(db: Session) -> dict:
 def notificar_actas_a_coordinacion(db: Session) -> dict:
     referencia_dia = hoy().isoformat()
     enviados = 0
-    for s, pendientes in seminarios_con_actas_pendientes(db):
+    # RF-REP-003: "fecha límite de actas a <48hs" (estricto, a diferencia del <= de RF-DOC-004).
+    for s, pendientes in seminarios_con_actas_pendientes(db, incluir_48hs=False):
         referencia = f"{s.id}:{referencia_dia}"
         if email_service.ya_notificado(db, "ACTAS_PROXIMAS", referencia):
             continue

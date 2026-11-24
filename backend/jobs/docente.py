@@ -12,16 +12,28 @@ from utils import hoy
 HORAS_ANTICIPACION = 48
 
 
-def seminarios_con_actas_pendientes(db: Session) -> list[tuple[Seminario, int]]:
-    """Seminarios cuya fecha límite de actas está a <= 48 hs y tienen notas sin cargar."""
+def seminarios_con_actas_pendientes(
+    db: Session, incluir_48hs: bool = True
+) -> list[tuple[Seminario, int]]:
+    """Seminarios con notas sin cargar y fecha límite de actas próxima.
+
+    La fecha límite se guarda sin hora, así que las 48 hs se cuentan en días:
+    - incluir_48hs=True  -> faltan <= 48 hs (<= 2 días): RF-DOC-004, recordatorio al docente.
+    - incluir_48hs=False -> faltan <  48 hs (<  2 días): RF-REP-003, aviso a la coordinación.
+    """
     hoy_ = hoy()
     limite = hoy_ + timedelta(hours=HORAS_ANTICIPACION)
+    filtro_limite = (
+        Seminario.fecha_limite_actas <= limite
+        if incluir_48hs
+        else Seminario.fecha_limite_actas < limite
+    )
     seminarios = (
         db.query(Seminario)
         .filter(
             Seminario.fecha_limite_actas.isnot(None),
             Seminario.fecha_limite_actas >= hoy_,
-            Seminario.fecha_limite_actas <= limite,
+            filtro_limite,
         )
         .all()
     )
