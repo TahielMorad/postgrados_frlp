@@ -1,56 +1,107 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
-import type { UsuarioAuth } from "../api/types";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { loginApi } from "../api/authApi";
+import {
+  AUTH_TOKEN_KEY,
+  AUTH_USER_KEY,
+  EVENTO_SESION_EXPIRADA,
+} from "../api/client";
+import type { LoginResponse, Rol, UsuarioAuth } from "../api/types";
 
 interface AuthContextType {
   usuario: UsuarioAuth | null;
   token: string | null;
-  cargando: boolean;
-  login: (email: string, pass: string) => Promise<void>;
+  login: (email: string, pass: string) => Promise<UsuarioAuth>;
+  iniciarSesion: (respuesta: LoginResponse) => void;
   logout: () => void;
+  tieneRol: (...roles: Rol[]) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const AUTH_USER_KEY = "posgrados_auth_user";
-const AUTH_TOKEN_KEY = "auth_token";
+function leerUsuario(): UsuarioAuth | null {
+  const guardado = localStorage.getItem(AUTH_USER_KEY);
+  if (!guardado || !localStorage.getItem(AUTH_TOKEN_KEY)) return null;
+  try {
+    return JSON.parse(guardado) as UsuarioAuth;
+  } catch {
+    localStorage.removeItem(AUTH_USER_KEY);
+    return null;
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [usuario, setUsuario] = useState<UsuarioAuth | null>(() => {
-    const savedUser = localStorage.getItem(AUTH_USER_KEY);
-    if (savedUser) {
-      try {
-        return JSON.parse(savedUser) as UsuarioAuth;
-      } catch {
-        localStorage.removeItem(AUTH_USER_KEY);
-      }
-    }
-    return null;
-  });
+  const [usuario, setUsuario] = useState<UsuarioAuth | null>(leerUsuario);
+  const [token, setToken] = useState<string | null>(() =>
+    localStorage.getItem(AUTH_TOKEN_KEY),
+  );
 
-  const [token, setToken] = useState<string | null>(() => {
-    return localStorage.getItem(AUTH_TOKEN_KEY);
-  });
-
-  const [cargando] = useState(false);
-
-  const login = async (email: string, pass: string) => {
-    const response = await loginApi(email, pass);
-    setUsuario(response.usuario);
-    setToken(response.accessToken);
-    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(response.usuario));
-    localStorage.setItem(AUTH_TOKEN_KEY, response.accessToken);
-  };
-
-  const logout = () => {
+  const logout = useCallback(() => {
     setUsuario(null);
     setToken(null);
     localStorage.removeItem(AUTH_USER_KEY);
     localStorage.removeItem(AUTH_TOKEN_KEY);
-  };
+  }, []);
+
+  // El cliente HTTP avisa cuando el backend responde 401 (token vencido).
+  useEffect(() => {
+    window.addEventListener(EVENTO_SESION_EXPIRADA, logout);
+    return () => window.removeEventListener(EVENTO_SESION_EXPIRADA, logout);
+  }, [logout]);
+
+  // La sesión se guarda en localStorage, compartido por todas las pestañas.
+  // Si otra pestaña inicia o cierra sesión (por ejemplo, abriendo el link de un
+  // docente), esta se actualiza: si no, mostraría un usuario y mandaría el token de otro.
+  useEffect(() => {
+    function sincronizar(evento: StorageEvent) {
+      if (
+        evento.key !== null &&
+        evento.key !== AUTH_TOKEN_KEY &&
+        evento.key !== AUTH_USER_KEY
+      ) {
+        return;
+      }
+      setUsuario(leerUsuario());
+      setToken(localStorage.getItem(AUTH_TOKEN_KEY));
+    }
+    window.addEventListener("storage", sincronizar);
+    return () => window.removeEventListener("storage", sincronizar);
+  }, []);
+
+  const iniciarSesion = useCallback((respuesta: LoginResponse) => {
+    setUsuario(respuesta.usuario);
+    setToken(respuesta.accessToken);
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(respuesta.usuario));
+    localStorage.setItem(AUTH_TOKEN_KEY, respuesta.accessToken);
+  }, []);
+
+  const login = useCallback(
+    async (email: string, pass: string) => {
+      const respuesta = await loginApi(email, pass);
+      iniciarSesion(respuesta);
+      return respuesta.usuario;
+    },
+    [iniciarSesion],
+  );
+
+  const tieneRol = useCallback(
+    (...roles: Rol[]) =>
+      Boolean(
+        usuario && (usuario.rol === "ADMIN" || roles.includes(usuario.rol)),
+      ),
+    [usuario],
+  );
 
   return (
-    <AuthContext.Provider value={{ usuario, token, cargando, login, logout }}>
+    <AuthContext.Provider
+      value={{ usuario, token, login, iniciarSesion, logout, tieneRol }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -63,4 +114,16 @@ export function useAuth() {
     throw new Error("useAuth debe usarse dentro de AuthProvider");
   }
   return context;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function rutaInicioPorRol(rol: Rol): string {
+  switch (rol) {
+    case "DOCENTE":
+      return "/docente";
+    case "CPR":
+      return "/cpr/trabajos-finales";
+    default:
+      return "/coordinador/legajos";
+  }
 }

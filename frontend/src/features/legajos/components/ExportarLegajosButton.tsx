@@ -1,27 +1,30 @@
 import { useState } from "react";
+import { mensajeDe } from "../../../shared/api/client";
 import { Button } from "../../../shared/components/Button";
 import { FeedbackMessage } from "../../../shared/components/FeedbackMessage";
-import type { LegajoListado } from "../types/legajo";
-import { exportarLegajosExcel } from "../utils/exportarLegajosExcel";
+import { exportarLegajosExcel } from "../api/legajosApi";
+import type { FiltrosLegajo } from "../types/legajo";
 
 interface ExportarLegajosButtonProps {
-  legajos: LegajoListado[];
+  filtros: FiltrosLegajo;
+  deshabilitado?: boolean;
 }
 
-export function ExportarLegajosButton({ legajos }: ExportarLegajosButtonProps) {
+/** RF-CORE-004 / RF-REP-002: el Excel lo genera el backend con formato. */
+export function ExportarLegajosButton({
+  filtros,
+  deshabilitado,
+}: ExportarLegajosButtonProps) {
   const [exportando, setExportando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function exportar() {
     setExportando(true);
     setError(null);
-
     try {
-      await exportarLegajosExcel(legajos);
-    } catch {
-      setError(
-        "No se pudo generar el archivo Excel. Intentá nuevamente en unos segundos.",
-      );
+      await exportarLegajosExcel(filtros);
+    } catch (err) {
+      setError(mensajeDe(err, "No se pudo generar el archivo Excel."));
     } finally {
       setExportando(false);
     }
@@ -32,19 +35,14 @@ export function ExportarLegajosButton({ legajos }: ExportarLegajosButtonProps) {
       <Button
         type="button"
         onClick={exportar}
-        disabled={exportando || legajos.length === 0}
+        disabled={deshabilitado}
         loading={exportando}
         variant="secondary"
       >
         {exportando ? "Generando Excel…" : "Exportar Excel"}
       </Button>
-
       {error && (
-        <FeedbackMessage
-          role="alert"
-          tone="error"
-          className="max-w-sm text-left"
-        >
+        <FeedbackMessage role="alert" tone="error" className="max-w-sm">
           {error}
         </FeedbackMessage>
       )}

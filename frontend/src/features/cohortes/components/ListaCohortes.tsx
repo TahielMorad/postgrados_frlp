@@ -1,7 +1,11 @@
+import { Button } from "../../../shared/components/Button";
 import type { Cohorte } from "../types/cohorte";
 
 interface ListaCohortesProps {
   cohortes: Cohorte[];
+  /** Solo para la coordinación (BR-009). */
+  onCambiarInscripcion?: (cohorte: Cohorte) => void;
+  procesando?: string | null;
 }
 
 const formatoFecha = new Intl.DateTimeFormat("es-AR", {
@@ -35,7 +39,11 @@ function BadgeInscripcion({ abierta }: { abierta: boolean }) {
   );
 }
 
-export function ListaCohortes({ cohortes }: ListaCohortesProps) {
+export function ListaCohortes({
+  cohortes,
+  onCambiarInscripcion,
+  procesando,
+}: ListaCohortesProps) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {cohortes.map((cohorte) => (
@@ -67,8 +75,21 @@ export function ListaCohortes({ cohortes }: ListaCohortesProps) {
               </dd>
             </div>
           </dl>
-          <div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <BadgeInscripcion abierta={cohorte.inscripcion_abierta} />
+            {onCambiarInscripcion && (
+              <Button
+                size="sm"
+                variant={cohorte.inscripcion_abierta ? "danger" : "success"}
+                loading={procesando === cohorte.id}
+                onClick={() => onCambiarInscripcion(cohorte)}
+              >
+                {cohorte.inscripcion_abierta
+                  ? "Cerrar inscripción"
+                  : "Abrir inscripción"}
+                <span className="sr-only"> de {cohorte.nombre}</span>
+              </Button>
+            )}
           </div>
         </li>
       ))}

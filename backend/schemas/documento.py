@@ -1,11 +1,11 @@
 from pydantic import BaseModel
 
+
 class DocumentoResponse(BaseModel):
     id: str
     tipo: str
-    path: str
-    nombreOriginal: str
-    tamanioBytes: int
-
-    class Config:
-        from_attributes = True
+    nombre: str
+    nombreOriginal: str | None = None
+    tamanioBytes: int | None = None
+    checksumSha256: str | None = None
+    fechaSubida: str | None = None

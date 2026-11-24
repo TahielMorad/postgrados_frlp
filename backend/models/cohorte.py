@@ -1,7 +1,10 @@
 import uuid
+
 from sqlalchemy import Boolean, Column, Date, Integer, String
 from sqlalchemy.orm import relationship
+
 from database import Base
+
 
 class Cohorte(Base):
     __tablename__ = "cohortes"
@@ -11,5 +14,9 @@ class Cohorte(Base):
     nombre = Column(String(50), nullable=False, unique=True)
     inscripcion_abierta = Column(Boolean, default=False, nullable=False)
     fecha_inicio = Column(Date, nullable=True)
+    # Número de cohorte dentro del año (formato de legajo AA-CCC-SSS).
+    numero = Column(Integer, nullable=False, default=1)
+    # Último secuencial asignado a un número de legajo de esta cohorte.
+    ultimo_secuencial = Column(Integer, nullable=False, default=0)
 
     legajos = relationship("Legajo", back_populates="cohorte")

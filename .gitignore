@@ -47,3 +47,10 @@ logs/
 # Node / pnpm
 .pnpm-store/
 .vite/
+
+# Tests / cobertura
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+coverage/

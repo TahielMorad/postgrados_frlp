@@ -11,6 +11,8 @@ export type EstadoLegajo =
   | "EN_RIESGO"
   | "BAJA";
 
+export type NivelSemaforo = "VERDE" | "AMARILLO" | "ROJO";
+
 export type RolWorkflow = "ASPIRANTE" | "COORDINADOR" | "SISTEMA";
 
 export interface EstadoLegajoConfig {
@@ -19,26 +21,99 @@ export interface EstadoLegajoConfig {
   className: string;
 }
 
+/** Transición tal como la devuelve el backend (fuente de verdad). */
 export interface TransicionLegajo {
   accion: string;
+  nombre: string;
   desde: EstadoLegajo;
   hacia: EstadoLegajo;
   rol: RolWorkflow;
-  automatica?: boolean;
-  aclaracion?: string;
+  requiereComentario: boolean;
+  automatica: boolean;
 }
 
 export interface LegajoListado {
   id: string;
   numeroLegajo: string | null;
+  numeroSeguimiento: string | null;
   apellido: string;
   nombre: string;
+  email: string;
   dni: string;
   estado: EstadoLegajo;
-  cohorte: string;
-  carrera: string;
+  cohorte: string | null;
+  cohorteId: string | null;
+  carrera: string | null;
+  carreraId: string | null;
+  tipoCarrera: string | null;
   tieneBeca: boolean;
+  semaforo: NivelSemaforo;
   fechaInscripcion: string;
+}
+
+export interface PaginaLegajos {
+  items: LegajoListado[];
+  total: number;
+  pagina: number;
+  tamanio: number;
+}
+
+export interface DocumentoLegajo {
+  id: string;
+  tipo: string;
+  nombre: string;
+  nombreOriginal: string | null;
+  tamanioBytes: number | null;
+  checksumSha256: string | null;
+  fechaSubida: string | null;
+}
+
+export interface DocumentoFaltante {
+  tipo: string;
+  nombre: string;
+  mensaje: string;
+}
+
+export interface EventoHistorial {
+  estadoAnterior: EstadoLegajo | null;
+  estadoNuevo: EstadoLegajo;
+  comentario: string | null;
+  usuario: string | null;
+  fecha: string | null;
+}
+
+export interface LegajoDetalle extends LegajoListado {
+  tipoDocumento: string | null;
+  nacionalidad: string | null;
+  emailAlternativo: string | null;
+  telefonoMovil: string | null;
+  telefonoFijo: string | null;
+  domicilio: string | null;
+  ciudad: string | null;
+  provincia: string | null;
+  pais: string | null;
+  tituloGrado: string | null;
+  tituloPosgrado: string | null;
+  carreraSecundaria: string | null;
+  medioConocimiento: string | null;
+  motivacion: string | null;
+  tipoBeca: string | null;
+  fechaCompletado: string | null;
+  fechaInicioCursada: string | null;
+  fechaGraduacion: string | null;
+  semaforoManual: boolean;
+  documentos: DocumentoLegajo[];
+  faltantes: DocumentoFaltante[];
+  historial: EventoHistorial[];
+  trabajoFinal: {
+    tipo: string;
+    titulo: string;
+    director: string | null;
+    codirector: string | null;
+    fechaAprobacionCpr: string | null;
+    numeroResolucion: string | null;
+  } | null;
+  transiciones: TransicionLegajo[];
 }
 
 export type FiltroBeca = "" | "SI" | "NO";
@@ -46,7 +121,8 @@ export type FiltroBeca = "" | "SI" | "NO";
 export interface FiltrosLegajo {
   busqueda: string;
   estado: EstadoLegajo | "";
-  cohorte: string;
-  carrera: string;
+  cohorte: string; // id
+  carrera: string; // id
   beca: FiltroBeca;
+  semaforo: NivelSemaforo | "";
 }

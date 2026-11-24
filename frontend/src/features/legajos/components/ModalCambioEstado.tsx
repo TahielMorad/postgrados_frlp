@@ -1,146 +1,142 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { mensajeDe } from "../../../shared/api/client";
 import { Button } from "../../../shared/components/Button";
 import { FeedbackMessage } from "../../../shared/components/FeedbackMessage";
-import { estadosLegajo } from "../data/workflowLegajo";
-import type { EstadoLegajo, LegajoListado } from "../types/legajo";
+import { Modal } from "../../../shared/components/Modal";
+import { cambiarEstadoLegajo, fetchTransiciones } from "../api/legajosApi";
+import type { LegajoListado, TransicionLegajo } from "../types/legajo";
 import { BadgeEstado } from "./BadgeEstado";
 
 interface ModalCambioEstadoProps {
   legajo: LegajoListado;
+  /** Si no se pasan, se piden al backend. */
+  transiciones?: TransicionLegajo[];
   onClose: () => void;
-  onGuardar: (
-    legajoId: string,
-    nuevoEstado: EstadoLegajo,
-    comentario: string,
-  ) => Promise<void>;
+  onGuardado: () => void;
 }
-
-const transicionesPermitidas: Record<EstadoLegajo, EstadoLegajo[]> = {
-  BORRADOR: ["PENDIENTE"],
-  PENDIENTE: ["EN_REVISION", "OBSERVADO", "RECHAZADO"],
-  EN_REVISION: ["COMPLETADO", "OBSERVADO", "RECHAZADO"],
-  OBSERVADO: ["PENDIENTE", "EN_REVISION"],
-  COMPLETADO: ["ACTIVO", "VENCIDO", "RECHAZADO"],
-  ACTIVO: ["GRADUADO", "EN_RIESGO", "BAJA"],
-  EN_RIESGO: ["ACTIVO", "BAJA"],
-  VENCIDO: ["PENDIENTE"],
-  RECHAZADO: ["PENDIENTE"],
-  BAJA: ["PENDIENTE"],
-  GRADUADO: [],
-};
 
 export function ModalCambioEstado({
   legajo,
+  transiciones: transicionesIniciales,
   onClose,
-  onGuardar,
+  onGuardado,
 }: ModalCambioEstadoProps) {
-  const opcionesDisponibles =
-    transicionesPermitidas[legajo.estado] || Object.keys(estadosLegajo);
-
-  const [nuevoEstado, setNuevoEstado] = useState<EstadoLegajo>(
-    opcionesDisponibles[0] || legajo.estado,
+  const [transiciones, setTransiciones] = useState<TransicionLegajo[] | null>(
+    transicionesIniciales ?? null,
+  );
+  const [accion, setAccion] = useState<string>(
+    transicionesIniciales?.[0]?.hacia ?? "",
   );
   const [comentario, setComentario] = useState("");
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+    if (transicionesIniciales) return;
+    fetchTransiciones(legajo.id)
+      .then((lista) => {
+        setTransiciones(lista);
+        setAccion(lista[0]?.hacia ?? "");
+      })
+      .catch((err) =>
+        setError(mensajeDe(err, "No se pudieron cargar las acciones.")),
+      );
+  }, [legajo.id, transicionesIniciales]);
+
+  const seleccionada = transiciones?.find((t) => t.hacia === accion);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!seleccionada) return;
+    if (seleccionada.requiereComentario && !comentario.trim()) {
+      setError(`La acción "${seleccionada.nombre}" requiere un comentario.`);
+      return;
+    }
     setError(null);
     setCargando(true);
-
     try {
-      await onGuardar(legajo.id, nuevoEstado, comentario);
+      await cambiarEstadoLegajo(legajo.id, seleccionada.hacia, comentario);
+      onGuardado();
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo actualizar el estado del legajo.",
-      );
+      setError(mensajeDe(err, "No se pudo actualizar el estado del legajo."));
     } finally {
       setCargando(false);
     }
   }
 
   return (
-    <div
-      aria-modal="true"
-      role="dialog"
-      aria-labelledby="modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-neutral-950/60 p-4 backdrop-blur-sm"
+    <Modal
+      titulo="Cambiar estado del legajo"
+      descripcion={
+        <>
+          Estudiante:{" "}
+          <span className="font-semibold text-neutral-900">
+            {legajo.apellido}, {legajo.nombre}
+          </span>
+        </>
+      }
+      onClose={onClose}
     >
-      <div className="w-full max-w-lg rounded-xl border border-neutral-200 bg-white p-6 shadow-2xl transition-all sm:p-8">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2
-              id="modal-title"
-              className="font-display text-xl font-bold text-neutral-950"
-            >
-              Cambiar estado del legajo
-            </h2>
-            <p className="mt-1 text-sm text-neutral-600">
-              Estudiante:{" "}
-              <span className="font-semibold text-neutral-900">
-                {legajo.apellido}, {legajo.nombre}
-              </span>
-            </p>
-          </div>
+      <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm">
+        <span className="font-medium text-neutral-600">Estado actual:</span>
+        <BadgeEstado estado={legajo.estado} />
+      </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar ventana modal"
-            className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="mt-4 rounded-lg bg-neutral-50 p-3 text-sm flex items-center gap-3 border border-neutral-200">
-          <span className="text-neutral-600 font-medium">Estado actual:</span>
-          <BadgeEstado estado={legajo.estado} />
-        </div>
-
+      {transiciones && transiciones.length === 0 ? (
+        <FeedbackMessage tone="info" className="mt-5">
+          No hay acciones disponibles para la coordinación en este estado. Las
+          transiciones automáticas (vencimiento, graduación) las ejecuta el
+          sistema, y las del aspirante las realiza él mismo.
+        </FeedbackMessage>
+      ) : (
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          <div>
-            <label htmlFor="nuevoEstado" className="ui-label">
-              Nuevo estado *
-            </label>
-            <select
-              id="nuevoEstado"
-              value={nuevoEstado}
-              onChange={(e) => setNuevoEstado(e.target.value as EstadoLegajo)}
-              className="ui-control"
-            >
-              {opcionesDisponibles.map((est) => (
-                <option key={est} value={est}>
-                  {estadosLegajo[est as EstadoLegajo]?.nombre || est}
-                </option>
+          <fieldset>
+            <legend className="ui-label">Acción *</legend>
+            <div className="mt-2 grid gap-2">
+              {(transiciones ?? []).map((t) => (
+                <label
+                  key={t.accion + t.hacia}
+                  className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm ${
+                    accion === t.hacia
+                      ? "border-utn-400 bg-utn-50"
+                      : "border-neutral-200 bg-white hover:bg-neutral-50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="accion"
+                    value={t.hacia}
+                    checked={accion === t.hacia}
+                    onChange={() => setAccion(t.hacia)}
+                  />
+                  <span className="font-semibold text-neutral-900">
+                    {t.nombre}
+                  </span>
+                  <span aria-hidden="true" className="text-neutral-400">
+                    →
+                  </span>
+                  <BadgeEstado estado={t.hacia} />
+                </label>
               ))}
-            </select>
-          </div>
+            </div>
+          </fieldset>
 
           <div>
             <label htmlFor="comentario" className="ui-label">
-              Comentario / Observación (opcional)
+              Comentario {seleccionada?.requiereComentario ? "*" : "(opcional)"}
             </label>
             <textarea
               id="comentario"
               rows={3}
               value={comentario}
               onChange={(e) => setComentario(e.target.value)}
-              placeholder="Ingresá detalles o motivos del cambio de estado..."
+              placeholder={
+                seleccionada?.accion === "OBSERVAR"
+                  ? "Ej.: Falta copia del título. Se enviará por email al aspirante."
+                  : "Detalle o motivo del cambio de estado"
+              }
+              aria-invalid={Boolean(error && seleccionada?.requiereComentario)}
               className="ui-control"
             />
           </div>
@@ -151,16 +147,16 @@ export function ModalCambioEstado({
             </FeedbackMessage>
           )}
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-neutral-200">
+          <div className="flex justify-end gap-3 border-t border-neutral-200 pt-3">
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit" loading={cargando}>
-              Guardar cambio
+            <Button type="submit" loading={cargando} disabled={!seleccionada}>
+              Confirmar
             </Button>
           </div>
         </form>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 }

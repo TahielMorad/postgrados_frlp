@@ -112,7 +112,7 @@ Cierra #[número de issue en GitHub] — US-CORE-001
 [Imagen o GIF del antes/después]
 
 ## Checklist del DoD
-- [ ] Tests pasando, cuando existan (`uv run pytest` / `pnpm test`, a futuro)
+- [ ] Tests pasando (`uv run pytest --cov` / `pnpm test`) con cobertura ≥ 70%
 - [ ] Linter sin errores
 - [ ] Swagger actualizado (si hay endpoints nuevos)
 - [ ] Probado en la máquina de otro integrante
@@ -221,13 +221,37 @@ pnpm build
 docker compose exec backend alembic upgrade head
 docker compose exec backend alembic revision --autogenerate -m "descripcion"
 
-# Tests (a futuro, todavía no hay suite)
+# Tests
 uv run pytest             # backend
-# pnpm test              # frontend (a futuro: todavía no hay script de tests)
+pnpm test                 # frontend (Vitest)
 
 # Acceder a la base de datos
 docker compose exec postgres psql -U postgrado_user -d postgrado_dev
 ```
+
+---
+
+## 8. Trabajo en paralelo sin conflictos
+
+Cada módulo es dueño de sus carpetas. Si tu ticket es de un módulo, **solo tocás los archivos de ese módulo**.
+
+| Módulo | Backend | Frontend |
+|--------|---------|----------|
+| Core | `routers/{legajos,documentos,inscripciones,cohortes,carreras}.py`, `services/{legajo_workflow,inscripcion_service,documentos_service,legajo_query,file_storage_service}.py`, `jobs/core.py`, `services/seed/core.py`, `tests/core/` | `features/{inscripcion,documentos,legajos,cohortes}/`, `pages/` |
+| MOD-B Docentes | `routers/{seminarios,asistencia,calificaciones}.py`, `services/{asistencia_service,seminario_acceso}.py`, `jobs/docente.py`, `services/seed/docente.py`, `tests/docente/` | `features/docente/` |
+| MOD-C Graduación | `routers/{trabajos_finales,semaforo}.py`, `services/semaforo_service.py`, `jobs/graduacion.py`, `services/seed/graduacion.py`, `tests/graduacion/` | `features/graduacion/` |
+| MOD-D Analytics | `routers/{reportes,admin}.py`, `services/{reportes_service,excel_service}.py`, `jobs/reportes.py`, `tests/reportes/` | `features/reportes/` |
+
+**Archivos compartidos** (se modifican solo en un PR `fix/…` o `chore/…` chico y aparte, que se mergea rápido): `main.py`, `models/*`, `deps.py`, `config.py`, `services/email_service.py`, `services/scheduler.py`, `jobs/__init__.py`, `routes/AppRouter.tsx`, `shared/*`, `pyproject.toml`, `uv.lock`, `package.json`, `pnpm-lock.yaml`, `docker-compose.yml`.
+
+Reglas:
+1. `git fetch origin && git rebase origin/dev` todos los días y antes de abrir el PR.
+2. Un ticket por PR; mergear apenas el CI esté en verde.
+3. **Migraciones:** creala recién después de rebasear sobre el último `dev`. El CI falla si Alembic queda con más de una head.
+4. **Tareas diarias nuevas:** agregalas al diccionario `JOBS` de `jobs/<tu_módulo>.py`; el scheduler las toma solo.
+5. **CHANGELOG:** escribí solo en la subsección de tu módulo dentro de `[Unreleased]`.
+6. Las dependencias nuevas van en un PR `chore(deps)` dedicado (los lockfiles son el principal foco de conflictos).
+7. No reformatees archivos ajenos: corré Prettier/ruff solo sobre lo que tocaste.
 
 ---
 

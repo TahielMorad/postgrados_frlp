@@ -1,24 +1,20 @@
-import type {
-  EstadoLegajo,
-  FiltrosLegajo,
-  LegajoListado,
-} from "../../features/legajos/types/legajo";
+export type Rol = "COORDINADOR" | "DOCENTE" | "CPR" | "ADMIN";
 
 export interface UsuarioAuth {
+  id: string;
   email: string;
   nombre: string;
-  rol: "COORDINADOR" | "DOCENTE" | "CPR" | "ADMIN";
+  rol: Rol;
 }
 
 export interface LoginResponse {
   accessToken: string;
   usuario: UsuarioAuth;
+  seminarioId?: string | null;
 }
 
-export interface RespuestaApi<T> {
-  exito: boolean;
-  datos?: T;
-  error?: string;
+export interface Carrera {
+  id: string;
+  nombre: string;
+  tipo: "ESPECIALIZACION" | "MAESTRIA" | "DOCTORADO";
 }
-
-export type { EstadoLegajo, FiltrosLegajo, LegajoListado };

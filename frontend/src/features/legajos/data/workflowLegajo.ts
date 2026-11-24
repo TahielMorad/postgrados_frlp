@@ -2,7 +2,6 @@ import type {
   EstadoLegajo,
   EstadoLegajoConfig,
   RolWorkflow,
-  TransicionLegajo,
 } from "../types/legajo";
 
 export const estadosLegajo: Record<EstadoLegajo, EstadoLegajoConfig> = {
@@ -79,82 +78,6 @@ export const estadosAlternativos: EstadoLegajo[] = [
   "VENCIDO",
   "EN_RIESGO",
   "BAJA",
-];
-
-export const transicionesLegajo: TransicionLegajo[] = [
-  {
-    accion: "Enviar",
-    desde: "BORRADOR",
-    hacia: "PENDIENTE",
-    rol: "ASPIRANTE",
-  },
-  {
-    accion: "Revisar",
-    desde: "PENDIENTE",
-    hacia: "EN_REVISION",
-    rol: "COORDINADOR",
-  },
-  {
-    accion: "Observar",
-    desde: "EN_REVISION",
-    hacia: "OBSERVADO",
-    rol: "COORDINADOR",
-    aclaracion:
-      "Requiere un comentario. El backend debe enviarlo por email al aspirante.",
-  },
-  {
-    accion: "Corregir",
-    desde: "OBSERVADO",
-    hacia: "PENDIENTE",
-    rol: "ASPIRANTE",
-  },
-  {
-    accion: "Aprobar",
-    desde: "EN_REVISION",
-    hacia: "COMPLETADO",
-    rol: "COORDINADOR",
-    aclaracion: "El backend debe generar el número único de legajo.",
-  },
-  {
-    accion: "Rechazar",
-    desde: "EN_REVISION",
-    hacia: "RECHAZADO",
-    rol: "COORDINADOR",
-  },
-  {
-    accion: "Matricular",
-    desde: "COMPLETADO",
-    hacia: "ACTIVO",
-    rol: "COORDINADOR",
-  },
-  {
-    accion: "Vencer",
-    desde: "COMPLETADO",
-    hacia: "VENCIDO",
-    rol: "SISTEMA",
-    automatica: true,
-    aclaracion:
-      "El backend debe ejecutarla a los 30 días y notificar al coordinador.",
-  },
-  {
-    accion: "Graduar",
-    desde: "ACTIVO",
-    hacia: "GRADUADO",
-    rol: "SISTEMA",
-    automatica: true,
-  },
-  {
-    accion: "Dar de baja",
-    desde: "ACTIVO",
-    hacia: "BAJA",
-    rol: "COORDINADOR",
-  },
-  {
-    accion: "Dar de baja",
-    desde: "EN_RIESGO",
-    hacia: "BAJA",
-    rol: "COORDINADOR",
-  },
 ];
 
 export const nombresRol: Record<RolWorkflow, string> = {

@@ -38,7 +38,7 @@ Se levantan 3 servicios (`postgres`, `backend`, `frontend`). Al arrancar, el bac
 |----------|------------|--------------|-------------|
 | **Frontend Web** | React 19 + TypeScript + Vite (pnpm) | [http://localhost:5173](http://localhost:5173) | Interfaz web de aspirantes y coordinadores |
 | **Backend REST API** | FastAPI + Python 3.12 (uv) | [http://localhost:8000/api/v1](http://localhost:8000/api/v1) | API REST del módulo Core |
-| **Documentación Swagger** | OpenAPI 3.0 | [http://localhost:8000/api/v1/docs](http://localhost:8000/api/v1/docs) | Documentación interactiva de la API |
+| **Documentación Swagger** | OpenAPI 3.0 | [http://localhost:8000/api/docs](http://localhost:8000/api/docs) | Documentación interactiva de la API |
 | **Liveness Backend** | FastAPI | [http://localhost:8000/health](http://localhost:8000/health) | Responde `{"status":"ok"}` |
 | **Pantalla de Cohortes** | React | [http://localhost:5173/cohortes](http://localhost:5173/cohortes) | Consume `GET /api/v1/cohortes` vía proxy de Vite |
 | **Base de Datos** | PostgreSQL 18.6 (`postgres:18.6`) | `localhost:${DB_PORT:-5432}` | Base de datos relacional `postgrado_dev` |

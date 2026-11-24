@@ -7,6 +7,43 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Transversal
+- Migración `002_esquema_completo` con el esquema de todos los módulos (y los índices que faltaban en la 001)
+- Autorización por rol en el backend (`deps.require_roles`); bcrypt con cost 12 explícito
+- Servicio de email (`EMAIL_BACKEND=console|smtp`) con registro de notificaciones
+- Tareas diarias con APScheduler, ejecutables a mano desde Coordinación → Sistema
+- Headers de seguridad (X-Content-Type-Options, X-Frame-Options, CSP) y rate limit del formulario público (10/IP/hora)
+- OpenAPI en `/api/docs` (solo en desarrollo) y errores de validación en español por campo
+- Suite de tests: 117 tests de backend (≈ 90 % de cobertura) y Vitest en el frontend; CI con ruff, cobertura mínima y chequeo de una sola head de Alembic
+- Menú y rutas por rol; el frontend ya no simula respuestas cuando falla el backend
+
+### Core
+- Formulario de inscripción validado también en el backend: DNI y email únicos por cohorte, hasta 2 carreras, solo con inscripción abierta
+- Borrador del formulario guardado en el servidor y recuperable por email desde cualquier dispositivo
+- Documentos: subida inmediata, vista previa, reemplazo, descarga solo para el aspirante dueño o la coordinación, envío bloqueado si faltan obligatorios
+- Workflow de estados con la tabla exacta del SRS, validación del rol de cada transición, número de legajo `AA-CCC-SSS` secuencial y emails en cada paso
+- Vencimiento automático de reservas a los 30 días y graduación automática
+- Listado paginado con filtros desde la API, detalle del legajo con historial, y apertura/cierre de inscripción por cohorte
+
+### MOD-B Docente
+- Seminarios con link único de acceso para el docente (solo ve los suyos)
+- Planilla de asistencia con guardado automático y porcentaje sobre clases dictadas
+- Notas de 1 a 10 con un decimal y estado Aprobado/Desaprobado según nota y asistencia
+- Recordatorio diario de actas a 48 hs del vencimiento
+
+### MOD-C Graduación
+- Registro de TFI/tesis y avances, solo por la CPR
+- Semáforo por tipo de carrera recalculado a diario, alerta y estado En Riesgo al pasar a rojo, verde solo manual por la coordinación
+- Panel de alertas del coordinador
+
+### MOD-D Analytics
+- Dashboard: inscriptos por cohorte, retención, desgranamiento, tiempo promedio de graduación y estudiantes en riesgo
+- Excel generado en el backend con encabezados en negrita, ancho ajustado, autofiltro y hoja de metadatos
+- Avisos automáticos por asistencia sin cargar hace más de 2 semanas y actas a menos de 48 hs
+
+### Fixed
+- El login real nunca funcionaba con los usuarios semilla `@fenix.test` (el validador de email rechaza `.test`); el mock del frontend lo ocultaba
+
 ## [v0.1.0] - 2026-10-27
 
 ### Added

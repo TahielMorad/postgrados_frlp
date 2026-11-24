@@ -1,24 +1,25 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { fetchCohortes } from "../features/cohortes/api/cohortesApi";
+import {
+  fetchCarreras,
+  fetchLegajos,
+} from "../features/legajos/api/legajosApi";
 import { ExportarLegajosButton } from "../features/legajos/components/ExportarLegajosButton";
 import { FiltrosLegajo } from "../features/legajos/components/FiltrosLegajo";
 import { ModalCambioEstado } from "../features/legajos/components/ModalCambioEstado";
 import { TablaLegajos } from "../features/legajos/components/TablaLegajos";
 import { WorkflowEstadosLegajo } from "../features/legajos/components/WorkflowEstadosLegajo";
-import {
-  carrerasMock,
-  cohortesMock,
-} from "../features/legajos/data/legajosMock";
 import { estadosLegajo } from "../features/legajos/data/workflowLegajo";
 import type {
-  EstadoLegajo,
   FiltrosLegajo as FiltrosLegajoValues,
   LegajoListado,
 } from "../features/legajos/types/legajo";
-import {
-  actualizarEstadoLegajoApi,
-  fetchLegajos,
-} from "../shared/api/legajosApi";
+import { Button } from "../shared/components/Button";
+import { Cargando, ErrorCarga } from "../shared/components/Cargando";
 import { PageHeader, PageLayout } from "../shared/components/PageLayout";
+import { useCarga } from "../shared/hooks/useCarga";
+
+const TAMANIO_PAGINA = 25;
 
 const filtrosIniciales: FiltrosLegajoValues = {
   busqueda: "",
@@ -26,61 +27,38 @@ const filtrosIniciales: FiltrosLegajoValues = {
   cohorte: "",
   carrera: "",
   beca: "",
+  semaforo: "",
 };
 
-const opcionesEstado = Object.entries(estadosLegajo).map(
-  ([valor, configuracion]) => ({
-    valor: valor as EstadoLegajo,
-    nombre: configuracion.nombre,
-  }),
-);
+const opcionesEstado = Object.entries(estadosLegajo).map(([valor, c]) => ({
+  valor,
+  nombre: c.nombre,
+}));
 
 export function LegajosPage() {
   const [filtros, setFiltros] = useState(filtrosIniciales);
-  const [legajos, setLegajos] = useState<LegajoListado[]>([]);
-  const [cargando, setCargando] = useState(true);
+  const [pagina, setPagina] = useState(1);
   const [legajoSeleccionado, setLegajoSeleccionado] =
     useState<LegajoListado | null>(null);
 
-  const cargarDatos = useCallback(async () => {
-    try {
-      const data = await fetchLegajos(filtros);
-      setLegajos(data);
-    } catch (err) {
-      console.error("Error al cargar legajos:", err);
-    } finally {
-      setCargando(false);
-    }
-  }, [filtros]);
-
-  useEffect(() => {
-    let activo = true;
-    fetchLegajos(filtros)
-      .then((data) => {
-        if (activo) {
-          setLegajos(data);
-          setCargando(false);
-        }
-      })
-      .catch((err) => {
-        if (activo) {
-          console.error("Error al cargar legajos:", err);
-          setCargando(false);
-        }
-      });
-    return () => {
-      activo = false;
+  const catalogos = useCarga(async (signal) => {
+    const [cohortes, carreras] = await Promise.all([
+      fetchCohortes(signal),
+      fetchCarreras(signal),
+    ]);
+    return {
+      cohortes: cohortes.map((c) => ({ valor: c.id, nombre: c.nombre })),
+      carreras: carreras.map((c) => ({ valor: c.id, nombre: c.nombre })),
     };
-  }, [filtros]);
+  }, []);
 
-  const handleGuardarCambioEstado = async (
-    legajoId: string,
-    nuevoEstado: EstadoLegajo,
-    comentario: string,
-  ) => {
-    await actualizarEstadoLegajoApi(legajoId, nuevoEstado, comentario);
-    await cargarDatos();
-  };
+  const { estado, recargar } = useCarga(
+    (signal) => fetchLegajos(filtros, pagina, TAMANIO_PAGINA, signal),
+    [filtros, pagina],
+  );
+
+  const total = estado.tipo === "ok" ? estado.datos.total : 0;
+  const paginas = Math.max(1, Math.ceil(total / TAMANIO_PAGINA));
 
   return (
     <PageLayout width="wide">
@@ -93,9 +71,16 @@ export function LegajosPage() {
       <FiltrosLegajo
         filtrosIniciales={filtrosIniciales}
         estados={opcionesEstado}
-        cohortes={cohortesMock}
-        carreras={carrerasMock}
-        onAplicar={setFiltros}
+        cohortes={
+          catalogos.estado.tipo === "ok" ? catalogos.estado.datos.cohortes : []
+        }
+        carreras={
+          catalogos.estado.tipo === "ok" ? catalogos.estado.datos.carreras : []
+        }
+        onAplicar={(nuevos) => {
+          setFiltros(nuevos);
+          setPagina(1);
+        }}
       />
 
       <section aria-labelledby="resultados-title" className="mt-9">
@@ -105,26 +90,54 @@ export function LegajosPage() {
               Resultados
             </h2>
             <p aria-live="polite" className="mt-1 text-sm text-neutral-600">
-              {cargando
+              {estado.tipo === "cargando"
                 ? "Buscando..."
-                : `${legajos.length} legajos encontrados`}
+                : `${total} legajos encontrados`}
             </p>
           </div>
-
-          <ExportarLegajosButton legajos={legajos} />
+          <ExportarLegajosButton
+            filtros={filtros}
+            deshabilitado={total === 0}
+          />
         </div>
 
-        {cargando ? (
-          <div className="flex h-32 items-center justify-center rounded-lg border border-neutral-200 bg-white">
-            <p className="text-sm font-semibold text-neutral-600">
-              Cargando legajos...
-            </p>
-          </div>
-        ) : (
-          <TablaLegajos
-            legajos={legajos}
-            onCambiarEstado={(legajo) => setLegajoSeleccionado(legajo)}
-          />
+        {estado.tipo === "cargando" && <Cargando texto="Cargando legajos..." />}
+        {estado.tipo === "error" && (
+          <ErrorCarga mensaje={estado.mensaje} onReintentar={recargar} />
+        )}
+        {estado.tipo === "ok" && (
+          <>
+            <TablaLegajos
+              legajos={estado.datos.items}
+              onCambiarEstado={setLegajoSeleccionado}
+            />
+            {paginas > 1 && (
+              <nav
+                aria-label="Paginación de legajos"
+                className="mt-5 flex items-center justify-end gap-3 text-sm"
+              >
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={pagina <= 1}
+                  onClick={() => setPagina((p) => p - 1)}
+                >
+                  Anterior
+                </Button>
+                <span className="font-semibold text-neutral-700">
+                  Página {pagina} de {paginas}
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={pagina >= paginas}
+                  onClick={() => setPagina((p) => p + 1)}
+                >
+                  Siguiente
+                </Button>
+              </nav>
+            )}
+          </>
         )}
       </section>
 
@@ -132,7 +145,7 @@ export function LegajosPage() {
         <ModalCambioEstado
           legajo={legajoSeleccionado}
           onClose={() => setLegajoSeleccionado(null)}
-          onGuardar={handleGuardarCambioEstado}
+          onGuardado={recargar}
         />
       )}
 

@@ -1,7 +1,9 @@
-import sys
 import logging
-from alembic import command
+import sys
+
 from alembic.config import Config
+
+from alembic import command
 from database import SessionLocal
 from services.seed_service import run_seed_data
 

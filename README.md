@@ -35,7 +35,36 @@ La primera vez tarda unos minutos (construye las imágenes). El backend corre la
 | Backend + base de datos | `curl http://localhost:8000/api/v1/health` | `"database":"conectada"` |
 | Endpoint de dominio | `curl http://localhost:8000/api/v1/cohortes` | Lista de cohortes (JSON) |
 | Frontend | Abrir http://localhost:5173/cohortes | Pantalla con las cohortes cargadas desde el backend |
-| Documentación de la API | Abrir http://localhost:8000/api/v1/docs | Swagger UI |
+| Documentación de la API | Abrir http://localhost:8000/api/docs | Swagger UI (solo con `ENVIRONMENT=development`) |
+
+### Usuarios de prueba (datos semilla)
+
+| Rol | Email | Contraseña | Entra a |
+|-----|-------|------------|---------|
+| Coordinación | `admin@fenix.test` | `Admin1234!` | Legajos, seminarios, alertas, estadísticas |
+| Docente | `docente@fenix.test` | `Docente1234!` | Mis seminarios (o el link único del seminario) |
+| CPR | `cpr@fenix.test` | `Cpr1234!` | Trabajos finales y tesis |
+| Administración | `admin@prueba.com` | `admin123` | Todo |
+
+Las contraseñas se configuran con `SEED_*_PASSWORD` en `.env`. Los emails, en desarrollo, no se envían: se muestran en el log del backend y en **Coordinación → Sistema** (`EMAIL_BACKEND=console`).
+
+### Qué incluye
+
+| Módulo | Funcionalidad (SRS-001) |
+|--------|-------------------------|
+| **Core** | Formulario público con borrador recuperable por email, carga de PDFs con vista previa, workflow de estados validado por rol, número de legajo `AA-CCC-SSS`, vencimiento automático de reservas, búsqueda con filtros y exportación a Excel, apertura/cierre de inscripción |
+| **MOD-B Docentes** | Seminarios con link único de acceso, planilla de asistencia con guardado automático, notas con regla de aprobación, recordatorios de actas |
+| **MOD-C Graduación** | Registro de TFI/tesis (solo CPR), semáforo de riesgo recalculado a diario con alertas, verde asignado solo por la coordinación, graduación automática |
+| **MOD-D Analytics** | Dashboard de inscripción, retención, desgranamiento, tiempo de graduación y riesgo; Excel con filtros y hoja de metadatos; notificaciones automáticas |
+
+Las tareas diarias (vencimientos, semáforo, recordatorios) corren solas a las 02:00 (`SCHEDULER_HORA`) y se pueden ejecutar a mano desde **Coordinación → Sistema**.
+
+### Tests
+
+```bash
+cd backend && uv run pytest --cov          # 117 tests, cobertura ≥ 70% exigida en CI
+cd frontend && pnpm test                    # Vitest
+```
 
 ### Servicios
 
@@ -204,7 +233,7 @@ Una historia de usuario está **terminada** cuando cumple **todos** estos criter
 - [ ] Código mergeado a `dev` (vía Pull Request con al menos 1 code review aprobado); a `main` solo llega en un release taggeado
 - [ ] **Tests unitarios pasando** con ≥70% de cobertura en la lógica nueva
 - [ ] **Linter sin errores** (ESLint + Prettier para JS/TS · PEP8 para Python)
-- [ ] **Documentación de API actualizada** (Swagger/OpenAPI en `/api/v1/docs`)
+- [ ] **Documentación de API actualizada** (Swagger/OpenAPI en `/api/docs`)
 - [ ] **Probado en el entorno local de otro integrante** del equipo
 - [ ] **`CHANGELOG.md` actualizado** con descripción del cambio
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
+import type { Rol } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 
 interface AppShellProps {
@@ -13,9 +14,38 @@ const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
       : "hover:bg-neutral-800"
   }`;
 
+interface Enlace {
+  to: string;
+  texto: string;
+}
+
+const enlacesPublicos: Enlace[] = [
+  { to: "/", texto: "Inicio" },
+  { to: "/cohortes", texto: "Cohortes" },
+  { to: "/inscripcion", texto: "Inscripción" },
+];
+
+const enlacesPorRol: Record<Rol, Enlace[]> = {
+  COORDINADOR: [
+    { to: "/coordinador/legajos", texto: "Legajos" },
+    { to: "/coordinador/seminarios", texto: "Seminarios" },
+    { to: "/coordinador/alertas", texto: "Alertas" },
+    { to: "/coordinador/dashboard", texto: "Estadísticas" },
+    { to: "/cpr/trabajos-finales", texto: "Trabajos finales" },
+    { to: "/coordinador/sistema", texto: "Sistema" },
+  ],
+  ADMIN: [],
+  DOCENTE: [{ to: "/docente", texto: "Mis seminarios" }],
+  CPR: [{ to: "/cpr/trabajos-finales", texto: "Trabajos finales" }],
+};
+enlacesPorRol.ADMIN = enlacesPorRol.COORDINADOR;
+
 export function AppShell({ children }: AppShellProps) {
   const { usuario, logout } = useAuth();
   const navigate = useNavigate();
+  const enlaces = usuario
+    ? [enlacesPublicos[0], ...enlacesPorRol[usuario.rol]]
+    : enlacesPublicos;
 
   const handleLogout = () => {
     logout();
@@ -93,19 +123,17 @@ export function AppShell({ children }: AppShellProps) {
         </div>
 
         <nav aria-label="Navegación principal" className="bg-neutral-950">
-          <div className="mx-auto flex w-full max-w-[90rem] px-1 sm:px-4 lg:px-6">
-            <NavLink to="/" end className={navLinkClassName}>
-              Inicio
-            </NavLink>
-            <NavLink to="/cohortes" className={navLinkClassName}>
-              Cohortes
-            </NavLink>
-            <NavLink to="/inscripcion" className={navLinkClassName}>
-              Inscripción
-            </NavLink>
-            <NavLink to="/coordinador/legajos" className={navLinkClassName}>
-              Gestión de legajos
-            </NavLink>
+          <div className="mx-auto flex w-full max-w-[90rem] overflow-x-auto px-1 sm:px-4 lg:px-6">
+            {enlaces.map((enlace) => (
+              <NavLink
+                key={enlace.to}
+                to={enlace.to}
+                end={enlace.to === "/"}
+                className={(estado) => `${navLinkClassName(estado)} shrink-0`}
+              >
+                {enlace.texto}
+              </NavLink>
+            ))}
           </div>
         </nav>
       </header>
@@ -119,7 +147,9 @@ export function AppShell({ children }: AppShellProps) {
           <p className="font-semibold text-white">
             Sistema de Posgrados · UTN Facultad Regional La Plata
           </p>
-          <p className="text-neutral-400">Módulo Core</p>
+          <p className="text-neutral-400">
+            Admisión · Docentes · Graduación · Estadísticas
+          </p>
         </div>
       </footer>
     </div>

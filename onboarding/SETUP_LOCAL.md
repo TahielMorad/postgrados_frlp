@@ -144,9 +144,9 @@ Abrí estos URLs en tu navegador:
 | `http://localhost:5173/cohortes` | Pantalla de cohortes (consume `GET /api/v1/cohortes`) |
 | `http://localhost:8000/health` | Liveness del backend: `{"status":"ok"}` |
 | `http://localhost:8000/api/v1/health` | Health con chequeo de la base de datos |
-| `http://localhost:8000/api/v1/docs` | Swagger UI (generado automáticamente por FastAPI) |
+| `http://localhost:8000/api/docs` | Swagger UI (generado automáticamente por FastAPI) |
 
-> **Tip:** El Swagger en `/api/v1/docs` es la documentación viva de tu API. Podés probar los endpoints directamente desde ahí durante el desarrollo. El frontend llama a `/api/*` y el proxy de Vite lo reenvía al backend.
+> **Tip:** El Swagger en `/api/docs` es la documentación viva de tu API. Podés probar los endpoints directamente desde ahí durante el desarrollo. El frontend llama a `/api/*` y el proxy de Vite lo reenvía al backend.
 
 **Credenciales de prueba (cargadas por el seed):**
 
@@ -381,7 +381,7 @@ docker compose up -d
 
 ---
 
-### ❌ El Swagger de FastAPI (`/api/v1/docs`) no muestra mis endpoints nuevos
+### ❌ El Swagger de FastAPI (`/api/docs`) no muestra mis endpoints nuevos
 
 **Causa:** FastAPI genera el Swagger en tiempo de ejecución, pero si el servidor tiene un error de importación, algunos routers no se cargan.
 
@@ -408,7 +408,7 @@ AMBIENTE
 APLICACIÓN
 [ ] http://localhost:8000/health responde {"status":"ok"}
 [ ] http://localhost:8000/api/v1/health responde OK (DB conectada)
-[ ] http://localhost:8000/api/v1/docs muestra el Swagger
+[ ] http://localhost:8000/api/docs muestra el Swagger
 [ ] http://localhost:5173/cohortes lista las cohortes sin errores de consola
 
 BASE DE DATOS

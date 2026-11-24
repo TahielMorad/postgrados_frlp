@@ -40,6 +40,22 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
       STORAGE_PATH: /var/postgrado-storage
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-console}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-posgrado@frlp.utn.edu.ar}
+      SMTP_TLS: ${SMTP_TLS:-true}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
+      SCHEDULER_HORA: ${SCHEDULER_HORA:-2}
+      RATE_LIMIT_INSCRIPCION: ${RATE_LIMIT_INSCRIPCION:-10/hour}
+      SEED_COORDINADOR_PASSWORD: ${SEED_COORDINADOR_PASSWORD:-Admin1234!}
+      SEED_DOCENTE_PASSWORD: ${SEED_DOCENTE_PASSWORD:-Docente1234!}
+      SEED_CPR_PASSWORD: ${SEED_CPR_PASSWORD:-Cpr1234!}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-admin123}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:

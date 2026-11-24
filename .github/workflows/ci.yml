@@ -1,6 +1,6 @@
 # CI — Sistema de Posgrado
 # Corre en cada push y PR a dev/main. Valida que backend, frontend y el
-# docker compose de desarrollo sigan construyendo. (Tests: a futuro.)
+# docker compose de desarrollo sigan construyendo. Corre lint, tests y cobertura.
 
 name: CI
 
@@ -31,6 +31,18 @@ jobs:
       - name: Verificar que la app importa
         run: uv run python -c "import main; print(main.app.title)"
 
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Migraciones con una sola head (evita ramas de Alembic en conflicto)
+        run: |
+          heads=$(uv run alembic heads | grep -c "(head)")
+          echo "Heads de Alembic: $heads"
+          test "$heads" -eq 1
+
+      - name: Tests + cobertura de la lógica de negocio (NFR-M01 >= 70%)
+        run: uv run pytest --cov --cov-report=term --cov-fail-under=70
+
   frontend:
     name: Frontend (React + Vite + pnpm)
     runs-on: ubuntu-latest
@@ -60,6 +72,9 @@ jobs:
 
       - name: Formato (Prettier)
         run: pnpm format:check
+
+      - name: Tests (Vitest)
+        run: pnpm test
 
       - name: Build
         run: pnpm build

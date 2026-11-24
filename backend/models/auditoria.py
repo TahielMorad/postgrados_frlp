@@ -1,8 +1,11 @@
 import uuid
-from datetime import datetime
+
 from sqlalchemy import Column, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import relationship
+
 from database import Base
+from utils import ahora
+
 
 class AuditoriaLegajo(Base):
     __tablename__ = "auditoria_legajos"
@@ -13,6 +16,6 @@ class AuditoriaLegajo(Base):
     estado_nuevo = Column(String(30), nullable=False)
     comentario = Column(Text, nullable=True)
     usuario_email = Column(String(255), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=ahora)
 
     legajo = relationship("Legajo", back_populates="auditorias")

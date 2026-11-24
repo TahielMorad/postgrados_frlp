@@ -1,6 +1,9 @@
 import uuid
+
 from sqlalchemy import Boolean, Column, String
+
 from database import Base
+
 
 class Usuario(Base):
     __tablename__ = "usuarios"

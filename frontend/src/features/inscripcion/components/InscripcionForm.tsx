@@ -8,28 +8,16 @@ import {
   inscripcionSchema,
   type InscripcionFormData,
 } from "../schemas/inscripcionSchema";
-import { crearPreinscripcionApi } from "../../../shared/api/legajosApi";
-
-const BORRADOR_KEY = "inscripcion-borrador";
-const BORRADORES_POR_EMAIL_KEY = "inscripcion-borradores-por-email";
-
-const carrerasDisponibles = [
-  "Doctorado en Ingeniería",
-  "Maestría en Ingeniería de Sistemas",
-  "Maestría en Administración de Negocios",
-  "Especialización en Ingeniería Gerencial",
-  "Especialización en Higiene y Seguridad en el Trabajo",
-];
-
-const mediosConocimiento = [
-  "Sitio web de la UTN",
-  "Redes sociales",
-  "Correo electrónico",
-  "Recomendación de un docente",
-  "Recomendación de un estudiante o graduado",
-  "Evento o charla informativa",
-  "Otro",
-];
+import { ApiError, mensajeDe } from "../../../shared/api/client";
+import { ErrorCarga } from "../../../shared/components/Cargando";
+import { useCarga } from "../../../shared/hooks/useCarga";
+import {
+  crearPreinscripcion,
+  fetchOpciones,
+  guardarBorradorApi,
+  guardarInscripcionEnCurso,
+  recuperarBorradorApi,
+} from "../api/inscripcionApi";
 
 const valoresIniciales: InscripcionFormData = {
   nombre: "",
@@ -57,82 +45,22 @@ const valoresIniciales: InscripcionFormData = {
 type EstadoBorrador =
   { tipo: "exito"; mensaje: string } | { tipo: "error"; mensaje: string };
 
-function normalizarEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
-function leerBorradorActivo(): Partial<InscripcionFormData> | null {
-  const borradorActivo = localStorage.getItem(BORRADOR_KEY);
-
-  if (!borradorActivo) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(borradorActivo) as Partial<InscripcionFormData>;
-  } catch {
-    localStorage.removeItem(BORRADOR_KEY);
-    return null;
-  }
-}
-
-function leerBorradoresPorEmail(): Record<
-  string,
-  Partial<InscripcionFormData>
-> {
-  const borradoresGuardados = localStorage.getItem(BORRADORES_POR_EMAIL_KEY);
-
-  if (!borradoresGuardados) {
-    return {};
-  }
-
-  try {
-    return JSON.parse(borradoresGuardados) as Record<
-      string,
-      Partial<InscripcionFormData>
-    >;
-  } catch {
-    localStorage.removeItem(BORRADORES_POR_EMAIL_KEY);
-    return {};
-  }
-}
-
-function guardarBorradorLocal(data: InscripcionFormData) {
-  const email = normalizarEmail(data.emailPrincipal);
-  const borradores = leerBorradoresPorEmail();
-
-  borradores[email] = data;
-
-  localStorage.setItem(BORRADOR_KEY, JSON.stringify(data));
-  localStorage.setItem(BORRADORES_POR_EMAIL_KEY, JSON.stringify(borradores));
-}
-
-function recuperarBorradorPorEmail(
-  emailIngresado: string,
-): InscripcionFormData | null {
-  const email = normalizarEmail(emailIngresado);
-  const borradorGuardado = leerBorradoresPorEmail()[email];
-  const borradorActivo = leerBorradorActivo();
-  const borradorAnterior =
-    borradorActivo &&
-    normalizarEmail(borradorActivo.emailPrincipal ?? "") === email
-      ? borradorActivo
-      : null;
-  const borrador = borradorGuardado ?? borradorAnterior;
-
-  if (!borrador) {
-    return null;
-  }
-
-  return { ...valoresIniciales, ...borrador, emailPrincipal: email };
-}
-
 export function InscripcionForm() {
   const navigate = useNavigate();
+  const opciones = useCarga(fetchOpciones, []);
+  const carrerasDisponibles =
+    opciones.estado.tipo === "ok" ? opciones.estado.datos.carreras : [];
+  const mediosConocimiento =
+    opciones.estado.tipo === "ok"
+      ? opciones.estado.datos.mediosConocimiento
+      : [];
+  const inscripcionCerrada =
+    opciones.estado.tipo === "ok" && !opciones.estado.datos.cohorteAbierta;
 
   const [estadoBorrador, setEstadoBorrador] = useState<EstadoBorrador | null>(
     null,
   );
+  const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
 
   const {
     register,
@@ -142,6 +70,7 @@ export function InscripcionForm() {
     getValues,
     reset,
     setFocus,
+    setError,
     trigger,
     formState: { errors, isSubmitting },
   } = useForm<InscripcionFormData>({
@@ -208,11 +137,20 @@ export function InscripcionForm() {
       return;
     }
 
-    guardarBorradorLocal(getValues());
-    setEstadoBorrador({
-      tipo: "exito",
-      mensaje: "Borrador guardado en este navegador.",
-    });
+    try {
+      const datos = getValues();
+      await guardarBorradorApi(datos.emailPrincipal, datos);
+      setEstadoBorrador({
+        tipo: "exito",
+        mensaje:
+          "Borrador guardado. Podés recuperarlo desde cualquier dispositivo con el mismo correo.",
+      });
+    } catch (err) {
+      setEstadoBorrador({
+        tipo: "error",
+        mensaje: mensajeDe(err, "No se pudo guardar el borrador."),
+      });
+    }
   }
 
   async function recuperarBorrador() {
@@ -228,37 +166,50 @@ export function InscripcionForm() {
       return;
     }
 
-    const borrador = recuperarBorradorPorEmail(getValues("emailPrincipal"));
-
-    if (!borrador) {
+    try {
+      const { email, datos } = await recuperarBorradorApi(
+        getValues("emailPrincipal"),
+      );
+      reset({ ...valoresIniciales, ...datos, emailPrincipal: email });
+      setEstadoBorrador({
+        tipo: "exito",
+        mensaje: "Borrador recuperado correctamente.",
+      });
+    } catch (err) {
       setEstadoBorrador({
         tipo: "error",
-        mensaje:
-          "No hay un borrador guardado para este correo en el navegador.",
+        mensaje: mensajeDe(err, "No se pudo recuperar el borrador."),
       });
-      return;
     }
-
-    reset(borrador);
-    setEstadoBorrador({
-      tipo: "exito",
-      mensaje: "Borrador recuperado correctamente.",
-    });
   }
 
   async function onSubmit(data: InscripcionFormData) {
-    guardarBorradorLocal(data);
+    setErrorEnvio(null);
     try {
-      const res = await crearPreinscripcionApi(
-        data as unknown as Record<string, unknown>,
-      );
-      if (res?.id) {
-        localStorage.setItem("ultimo_legajo_id", res.id);
-      }
+      const res = await crearPreinscripcion(data);
+      guardarInscripcionEnCurso({
+        id: res.id,
+        token: res.token,
+        numeroSeguimiento: res.numeroSeguimiento,
+      });
+      navigate("/inscripcion/documentos");
     } catch (err) {
-      console.error("Error al enviar preinscripción:", err);
+      if (err instanceof ApiError) {
+        Object.entries(err.campos).forEach(([campo, mensaje]) => {
+          if (campo in valoresIniciales) {
+            setError(campo as keyof InscripcionFormData, { message: mensaje });
+          }
+        });
+        if (err.status === 409 && err.message.includes("DNI")) {
+          setError("numeroDocumento", { message: err.message });
+          setFocus("numeroDocumento");
+        } else if (err.status === 409 && err.message.includes("email")) {
+          setError("emailPrincipal", { message: err.message });
+          setFocus("emailPrincipal");
+        }
+      }
+      setErrorEnvio(mensajeDe(err, "No se pudo enviar la preinscripción."));
     }
-    navigate("/inscripcion/documentos");
   }
 
   function inputClassName(tieneError: boolean): string {
@@ -567,7 +518,13 @@ export function InscripcionForm() {
           <p className="ui-help">Podés seleccionar hasta dos carreras.</p>
 
           <div className="mt-4 space-y-3">
-            {carrerasDisponibles.map((carrera) => {
+            {opciones.estado.tipo === "error" && (
+              <ErrorCarga
+                mensaje={opciones.estado.mensaje}
+                onReintentar={opciones.recargar}
+              />
+            )}
+            {carrerasDisponibles.map(({ id: carrera, nombre }) => {
               const seleccionada = carrerasSeleccionadas.includes(carrera);
               const deshabilitada =
                 !seleccionada && carrerasSeleccionadas.length >= 2;
@@ -591,7 +548,7 @@ export function InscripcionForm() {
                     className="ui-checkbox mt-0.5"
                   />
                   <span className="text-sm leading-5 text-neutral-800">
-                    {carrera}
+                    {nombre}
                   </span>
                 </label>
               );
@@ -734,12 +691,29 @@ export function InscripcionForm() {
         </FeedbackMessage>
       )}
 
+      {errorEnvio && (
+        <FeedbackMessage role="alert" tone="error">
+          {errorEnvio}
+        </FeedbackMessage>
+      )}
+
+      {inscripcionCerrada && (
+        <FeedbackMessage role="status" tone="warning">
+          El período de inscripción está cerrado. Podés guardar un borrador y
+          enviarlo cuando la coordinación abra la inscripción.
+        </FeedbackMessage>
+      )}
+
       <div className="flex flex-col-reverse gap-3 border-t border-neutral-200 pt-6 sm:flex-row sm:justify-end">
         <Button type="button" onClick={guardarBorrador} variant="secondary">
           Guardar borrador
         </Button>
 
-        <Button type="submit" loading={isSubmitting}>
+        <Button
+          type="submit"
+          loading={isSubmitting}
+          disabled={inscripcionCerrada}
+        >
           Continuar a documentación
         </Button>
       </div>

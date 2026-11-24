@@ -1,20 +1,38 @@
+import { Cargando, ErrorCarga } from "../../../shared/components/Cargando";
+import { useCarga } from "../../../shared/hooks/useCarga";
+import { fetchTablaWorkflow } from "../api/legajosApi";
 import {
   estadosAlternativos,
   estadosLegajo,
   nombresRol,
   recorridoPrincipal,
-  transicionesLegajo,
 } from "../data/workflowLegajo";
-import type { EstadoLegajo } from "../types/legajo";
+import type { EstadoLegajo, TransicionLegajo } from "../types/legajo";
 import { BadgeEstado } from "./BadgeEstado";
 
 interface WorkflowEstadosLegajoProps {
   estadoActual?: EstadoLegajo;
 }
 
+const aclaraciones: Record<string, string> = {
+  OBSERVAR: "Requiere comentario; se envía por email al aspirante.",
+  APROBAR: "Genera el número de legajo AÑO-COHORTE-SECUENCIAL.",
+  ENVIAR: "Requiere la documentación obligatoria completa.",
+  CORREGIR: "Requiere la documentación obligatoria completa.",
+  VENCER: "Tarea diaria: 30 días en Completado sin matricular.",
+  GRADUAR: "Tarea diaria: seminarios aprobados y fecha de aprobación CPR.",
+  MARCAR_RIESGO: "Tarea diaria del semáforo al pasar a ROJO.",
+  NORMALIZAR: "Al asignar semáforo VERDE desde el panel de alertas.",
+  DAR_BAJA: "Requiere comentario.",
+};
+
 export function WorkflowEstadosLegajo({
   estadoActual,
 }: WorkflowEstadosLegajoProps) {
+  const { estado, recargar } = useCarga(fetchTablaWorkflow, []);
+  const transicionesLegajo: TransicionLegajo[] =
+    estado.tipo === "ok" ? estado.datos : [];
+
   return (
     <div className="space-y-8">
       <section aria-labelledby="recorrido-principal-title">
@@ -94,9 +112,14 @@ export function WorkflowEstadosLegajo({
           Transiciones permitidas
         </h2>
         <p className="mt-2 text-sm leading-6 text-neutral-600">
-          Referencia de acciones y roles. La autorización y cada cambio real de
-          estado deben ser validados por el backend.
+          Tabla publicada por el backend, que valida cada cambio de estado y el
+          rol que lo ejecuta.
         </p>
+
+        {estado.tipo === "cargando" && <Cargando />}
+        {estado.tipo === "error" && (
+          <ErrorCarga mensaje={estado.mensaje} onReintentar={recargar} />
+        )}
 
         <div
           className="ui-table-shell mt-5"
@@ -123,7 +146,7 @@ export function WorkflowEstadosLegajo({
                     scope="row"
                     className="whitespace-nowrap px-4 py-3.5 font-semibold text-neutral-950"
                   >
-                    {transicion.accion}
+                    {transicion.nombre}
                   </th>
                   <td className="px-4 py-3.5">
                     <BadgeEstado estado={transicion.desde} />
@@ -140,7 +163,7 @@ export function WorkflowEstadosLegajo({
                         Automática
                       </span>
                     )}
-                    {transicion.aclaracion ??
+                    {aclaraciones[transicion.accion] ??
                       "Sin condición adicional en el SRS."}
                   </td>
                 </tr>
