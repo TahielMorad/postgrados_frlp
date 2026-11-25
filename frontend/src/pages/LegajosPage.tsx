@@ -8,7 +8,7 @@ import { ExportarLegajosButton } from "../features/legajos/components/ExportarLe
 import { FiltrosLegajo } from "../features/legajos/components/FiltrosLegajo";
 import { ModalCambioEstado } from "../features/legajos/components/ModalCambioEstado";
 import { TablaLegajos } from "../features/legajos/components/TablaLegajos";
-import { WorkflowEstadosLegajo } from "../features/legajos/components/WorkflowEstadosLegajo";
+import { WorkflowEstadosButton } from "../features/legajos/components/WorkflowEstadosButton";
 import { estadosLegajo } from "../features/legajos/data/workflowLegajo";
 import type {
   FiltrosLegajo as FiltrosLegajoValues,
@@ -66,6 +66,7 @@ export function LegajosPage() {
         backTo="/"
         backLabel="Volver al inicio"
         title="Búsqueda y listado de legajos"
+        actions={<WorkflowEstadosButton />}
       />
 
       <FiltrosLegajo
@@ -148,21 +149,6 @@ export function LegajosPage() {
           onGuardado={recargar}
         />
       )}
-
-      <details className="ui-surface group mt-9 overflow-hidden">
-        <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-display text-lg font-bold text-neutral-950 transition-colors marker:hidden hover:bg-utn-50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-utn-300 sm:px-6 sm:text-xl [&::-webkit-details-marker]:hidden">
-          Consultar workflow de estados
-          <span
-            aria-hidden="true"
-            className="text-2xl font-normal text-utn-700 transition-transform group-open:rotate-45"
-          >
-            +
-          </span>
-        </summary>
-        <div className="border-t border-neutral-200 p-5 sm:p-6 lg:p-8">
-          <WorkflowEstadosLegajo />
-        </div>
-      </details>
     </PageLayout>
   );
 }

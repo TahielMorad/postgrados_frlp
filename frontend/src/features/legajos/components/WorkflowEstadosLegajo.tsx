@@ -44,34 +44,34 @@ export function WorkflowEstadosLegajo({
           graduación.
         </p>
 
-        <ol className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-stretch">
+        {/* Grilla de pasos numerados: con 6 estados en una sola fila las cards quedaban
+            más angostas que los badges ("Completado", "En Revisión") y estos se salían. */}
+        <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {recorridoPrincipal.map((estado, index) => (
-            <li key={estado} className="flex min-w-0 flex-1 items-center gap-3">
+            <li key={estado} className="min-w-0">
               <div
                 className={
                   estadoActual === estado
-                    ? "h-full min-w-0 flex-1 rounded-lg border-2 border-utn-600 bg-utn-50 p-4 shadow-xs"
-                    : "h-full min-w-0 flex-1 rounded-lg border border-neutral-200 bg-neutral-50/60 p-4"
+                    ? "h-full rounded-lg border-2 border-utn-600 bg-utn-50 p-4 shadow-xs"
+                    : "h-full rounded-lg border border-neutral-200 bg-neutral-50/60 p-4"
                 }
               >
-                <BadgeEstado
-                  estado={estado}
-                  estadoActual={estadoActual === estado}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-utn-600 text-xs font-bold text-white"
+                  >
+                    {index + 1}
+                  </span>
+                  <BadgeEstado
+                    estado={estado}
+                    estadoActual={estadoActual === estado}
+                  />
+                </div>
                 <p className="mt-3 text-sm leading-5 text-neutral-600">
                   {estadosLegajo[estado].descripcion}
                 </p>
               </div>
-
-              {index < recorridoPrincipal.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className="self-center text-xl font-bold text-utn-500 lg:rotate-0"
-                >
-                  <span className="lg:hidden">↓</span>
-                  <span className="hidden lg:inline">→</span>
-                </span>
-              )}
             </li>
           ))}
         </ol>
