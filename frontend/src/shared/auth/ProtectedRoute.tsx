@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import type { Rol } from "../api/types";
-import { useAuth } from "./AuthContext";
+import { RUTA_CAMBIAR_PASSWORD, useAuth } from "./AuthContext";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -17,6 +17,13 @@ export function ProtectedRoute({
 
   if (!usuario) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // Contraseña provisoria: nada más hasta cambiarla.
+  if (usuario.debeCambiarPassword) {
+    return (
+      <Navigate to={RUTA_CAMBIAR_PASSWORD} state={{ from: location }} replace />
+    );
   }
 
   if (rolesPermitidos && !tieneRol(...rolesPermitidos)) {

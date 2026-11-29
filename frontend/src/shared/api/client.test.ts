@@ -3,6 +3,7 @@ import {
   ApiError,
   apiFetch,
   AUTH_TOKEN_KEY,
+  EVENTO_CAMBIAR_PASSWORD,
   EVENTO_SESION_EXPIRADA,
   queryString,
 } from "./client";
@@ -80,6 +81,34 @@ describe("apiFetch", () => {
     expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
     expect(listener).toHaveBeenCalledOnce();
     window.removeEventListener(EVENTO_SESION_EXPIRADA, listener);
+  });
+
+  it("un 403 CAMBIAR_PASSWORD avisa que hay que cambiar la contraseña", async () => {
+    const listener = vi.fn();
+    window.addEventListener(EVENTO_CAMBIAR_PASSWORD, listener);
+    vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+      respuesta(403, {
+        detail: {
+          codigo: "CAMBIAR_PASSWORD",
+          mensaje:
+            "Antes de continuar tenés que cambiar tu contraseña provisoria.",
+        },
+      }),
+    );
+    await expect(apiFetch("/x")).rejects.toThrow("contraseña provisoria");
+    expect(listener).toHaveBeenCalledOnce();
+    window.removeEventListener(EVENTO_CAMBIAR_PASSWORD, listener);
+  });
+
+  it("un 403 común no pide cambiar la contraseña", async () => {
+    const listener = vi.fn();
+    window.addEventListener(EVENTO_CAMBIAR_PASSWORD, listener);
+    vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+      respuesta(403, { detail: "Tu rol no tiene permisos." }),
+    );
+    await expect(apiFetch("/x")).rejects.toBeInstanceOf(ApiError);
+    expect(listener).not.toHaveBeenCalled();
+    window.removeEventListener(EVENTO_CAMBIAR_PASSWORD, listener);
   });
 
   it("informa la falta de conexión", async () => {

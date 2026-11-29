@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     SEED_COORDINADOR_PASSWORD: str = "Admin1234!"
     SEED_DOCENTE_PASSWORD: str = "Docente1234!"
     SEED_CPR_PASSWORD: str = "Cpr1234!"
-    SEED_ADMIN_PASSWORD: str = "admin123"
+    SEED_ALUMNO_PASSWORD: str = "Alumno1234!"
 
     @property
     def cors_origins_list(self) -> list[str]:

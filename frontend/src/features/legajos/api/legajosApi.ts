@@ -77,3 +77,12 @@ export function exportarLegajosExcel(filtros: FiltrosLegajo): Promise<void> {
 export function fetchCarreras(signal?: AbortSignal): Promise<Carrera[]> {
   return apiFetch<Carrera[]>("/carreras", { signal });
 }
+
+/** Nueva contraseña provisoria para la cuenta ALUMNO, enviada por email. */
+export function reenviarCredencialesAlumno(
+  id: string,
+): Promise<{ mensaje: string }> {
+  return apiFetch<{ mensaje: string }>(`/legajos/${id}/acceso-alumno`, {
+    method: "POST",
+  });
+}

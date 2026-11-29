@@ -16,7 +16,7 @@ from models.cohorte import Cohorte
 from models.enums import EstadoLegajo as E
 from models.enums import Rol
 from models.legajo import Legajo
-from services import email_service
+from services import cuenta_alumno, email_service, plantillas_email
 from services.documentos_service import descripcion_faltantes, documentos_faltantes
 from utils import ahora, hoy
 
@@ -69,13 +69,10 @@ def buscar_transicion(desde: str, hacia: str) -> Transicion | None:
 
 def transiciones_disponibles(estado: str, rol: str) -> list[Transicion]:
     """Transiciones manuales que puede ejecutar el rol desde el estado dado."""
-    roles = {rol}
-    if rol == Rol.ADMIN.value:
-        roles.add(COORDINADOR)
     return [
         t
         for t in TRANSICIONES
-        if _valor(t.desde) == estado and t.rol in roles and not t.automatica
+        if _valor(t.desde) == estado and t.rol == rol and not t.automatica
         # NORMALIZAR solo se hace desde el semáforo (asignando VERDE).
         and t.accion != "NORMALIZAR"
     ]
@@ -168,15 +165,23 @@ def _efectos(db: Session, legajo: Legajo, t: Transicion, comentario: str | None)
     elif accion == "APROBAR":
         legajo.numero_legajo = legajo.numero_legajo or generar_numero_legajo(db, legajo)
         legajo.fecha_completado = ahora()
-        email_service.enviar_email(
+        # Cuenta ALUMNO: usuario y contraseña provisoria viajan en este mismo
+        # email, junto al número de legajo. Se envía recién tras el commit.
+        cuenta = cuenta_alumno.crear_o_resetear(db, legajo)
+        password = cuenta[1] if cuenta else None
+        datos = (_nombre(legajo), legajo.numero_legajo, DIAS_RESERVA_VACANTE, legajo.email)
+        asunto, cuerpo = plantillas_email.aprobacion_con_credenciales(*datos, password)
+        _, registro = plantillas_email.aprobacion_con_credenciales(
+            *datos, plantillas_email.PASSWORD_OCULTA if password else None
+        )
+        email_service.enviar_tras_commit(
             db,
             legajo.email,
-            "Tu preinscripción fue aprobada - Posgrado UTN FRLP",
-            f"Hola {_nombre(legajo)}:\n\nTu legajo fue aprobado con el número "
-            f"{legajo.numero_legajo}. Tenés una vacante reservada por {DIAS_RESERVA_VACANTE} "
-            "días corridos para completar la matrícula.",
+            asunto,
+            cuerpo,
             tipo="APROBACION",
             referencia=legajo.id,
+            cuerpo_registro=registro,
         )
     elif accion == "RECHAZAR":
         motivo = f"\n\nMotivo: {comentario}" if comentario else ""
@@ -202,6 +207,7 @@ def _efectos(db: Session, legajo: Legajo, t: Transicion, comentario: str | None)
             referencia=legajo.id,
         )
     elif accion == "VENCER":
+        cuenta_alumno.desactivar(db, legajo)
         email_service.notificar_coordinadores(
             db,
             f"Venció la reserva de vacante de {_nombre(legajo)}",
@@ -222,6 +228,7 @@ def _efectos(db: Session, legajo: Legajo, t: Transicion, comentario: str | None)
         )
     elif accion == "DAR_BAJA":
         legajo.fecha_baja = hoy()
+        cuenta_alumno.desactivar(db, legajo)
 
 
 def aplicar_transicion(
@@ -241,10 +248,7 @@ def aplicar_transicion(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"No se puede pasar un legajo de '{legajo.estado}' a '{hacia}'.",
         )
-    permitido = t.rol == rol_actor or (
-        rol_actor == Rol.ADMIN.value and t.rol == COORDINADOR
-    )
-    if not permitido:
+    if t.rol != rol_actor:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"La acción '{t.nombre}' no puede realizarla tu rol.",

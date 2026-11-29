@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { mensajeDe } from "../shared/api/client";
-import { rutaInicioPorRol, useAuth } from "../shared/auth/AuthContext";
+import { rutaTrasLogin, useAuth } from "../shared/auth/AuthContext";
 import { Button } from "../shared/components/Button";
 import { FeedbackMessage } from "../shared/components/FeedbackMessage";
 import { PageHeader, PageLayout } from "../shared/components/PageLayout";
@@ -16,11 +16,7 @@ const credencialesDemo = import.meta.env.DEV
       },
       { rol: "Docente", email: "docente@fenix.test", password: "Docente1234!" },
       { rol: "CPR", email: "cpr@fenix.test", password: "Cpr1234!" },
-      {
-        rol: "Administración",
-        email: "admin@prueba.com",
-        password: "admin123",
-      },
+      { rol: "Alumno", email: "alumno@fenix.test", password: "Alumno1234!" },
     ]
   : [];
 
@@ -38,7 +34,7 @@ export function LoginPage() {
     ?.pathname;
 
   if (usuario) {
-    return <Navigate to={desde || rutaInicioPorRol(usuario.rol)} replace />;
+    return <Navigate to={rutaTrasLogin(usuario, desde)} replace />;
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -51,7 +47,7 @@ export function LoginPage() {
     setCargando(true);
     try {
       const u = await login(email, password);
-      navigate(desde || rutaInicioPorRol(u.rol), { replace: true });
+      navigate(rutaTrasLogin(u, desde), { replace: true });
     } catch (err) {
       setError(mensajeDe(err, "Error inesperado al iniciar sesión."));
     } finally {

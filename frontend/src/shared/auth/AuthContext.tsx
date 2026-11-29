@@ -10,6 +10,7 @@ import { loginApi } from "../api/authApi";
 import {
   AUTH_TOKEN_KEY,
   AUTH_USER_KEY,
+  EVENTO_CAMBIAR_PASSWORD,
   EVENTO_SESION_EXPIRADA,
 } from "../api/client";
 import type { LoginResponse, Rol, UsuarioAuth } from "../api/types";
@@ -19,6 +20,8 @@ interface AuthContextType {
   token: string | null;
   login: (email: string, pass: string) => Promise<UsuarioAuth>;
   iniciarSesion: (respuesta: LoginResponse) => void;
+  /** Reemplaza los datos del usuario logueado (ej. tras cambiar la contraseña). */
+  actualizarUsuario: (usuario: UsuarioAuth) => void;
   logout: () => void;
   tieneRol: (...roles: Rol[]) => boolean;
 }
@@ -74,6 +77,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", sincronizar);
   }, []);
 
+  const actualizarUsuario = useCallback((nuevo: UsuarioAuth) => {
+    setUsuario(nuevo);
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(nuevo));
+  }, []);
+
+  // El backend exige cambiar la contraseña provisoria: se marca al usuario
+  // para que ProtectedRoute lo lleve a /cambiar-password.
+  useEffect(() => {
+    function marcar() {
+      setUsuario((actual) => {
+        if (!actual || actual.debeCambiarPassword) return actual;
+        const marcado = { ...actual, debeCambiarPassword: true };
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(marcado));
+        return marcado;
+      });
+    }
+    window.addEventListener(EVENTO_CAMBIAR_PASSWORD, marcar);
+    return () => window.removeEventListener(EVENTO_CAMBIAR_PASSWORD, marcar);
+  }, []);
+
   const iniciarSesion = useCallback((respuesta: LoginResponse) => {
     setUsuario(respuesta.usuario);
     setToken(respuesta.accessToken);
@@ -91,16 +114,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const tieneRol = useCallback(
-    (...roles: Rol[]) =>
-      Boolean(
-        usuario && (usuario.rol === "ADMIN" || roles.includes(usuario.rol)),
-      ),
+    (...roles: Rol[]) => Boolean(usuario && roles.includes(usuario.rol)),
     [usuario],
   );
 
   return (
     <AuthContext.Provider
-      value={{ usuario, token, login, iniciarSesion, logout, tieneRol }}
+      value={{
+        usuario,
+        token,
+        login,
+        iniciarSesion,
+        actualizarUsuario,
+        logout,
+        tieneRol,
+      }}
     >
       {children}
     </AuthContext.Provider>
@@ -123,7 +151,18 @@ export function rutaInicioPorRol(rol: Rol): string {
       return "/docente";
     case "CPR":
       return "/cpr/trabajos-finales";
+    case "ALUMNO":
+      return "/alumno/trabajo-final";
     default:
       return "/coordinador/legajos";
   }
+}
+
+export const RUTA_CAMBIAR_PASSWORD = "/cambiar-password";
+
+/** Ruta tras el login: primero el cambio de contraseña provisoria, si hace falta. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function rutaTrasLogin(usuario: UsuarioAuth, desde?: string): string {
+  if (usuario.debeCambiarPassword) return RUTA_CAMBIAR_PASSWORD;
+  return desde || rutaInicioPorRol(usuario.rol);
 }

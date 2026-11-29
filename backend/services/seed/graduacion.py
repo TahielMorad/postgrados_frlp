@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from models.trabajo_final import TrabajoFinal
 from services import semaforo_service
-from services.seed.core import COHORTE_2024, COHORTE_2025, legajo_por_dni
+from services.seed.core import COHORTE_2024, COHORTE_2025, COHORTE_2026, legajo_por_dni
 
 # (dni, cohorte, tipo, titulo, director, fecha_cpr, resolucion, ultimo_avance)
 TRABAJOS = [
@@ -16,6 +16,8 @@ TRABAJOS = [
     ("25777888", COHORTE_2024, "TESIS", "Verificación formal de contratos inteligentes", "Dr. Alejandro Vega", None, None, None),
     ("26222333", COHORTE_2025, "TFI", "Tablero de indicadores para la gestión académica", "Esp. Laura Jiménez", None, None, date(2026, 10, 1)),
     ("26666777", COHORTE_2025, "TESIS", "Interoperabilidad de historias clínicas electrónicas", "Mg. Patricia Ruiz", None, None, date(2026, 9, 1)),
+    # Alumna de demo (alumno@fenix.test): TFI registrado, sin entregas todavía.
+    ("28456789", COHORTE_2026, "TFI", "Gestión de calidad de datos en sistemas académicos", "Esp. Laura Jiménez", None, None, None),
 ]
 
 

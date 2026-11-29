@@ -1,0 +1,611 @@
+{
+  "actualizado": "2026-11-29",
+  "categorias": [
+    {
+      "id": "acceso",
+      "titulo": "Acceso y contraseña"
+    },
+    {
+      "id": "inscripcion",
+      "titulo": "Inscripción"
+    },
+    {
+      "id": "documentos",
+      "titulo": "Documentación"
+    },
+    {
+      "id": "coordinacion",
+      "titulo": "Coordinación"
+    },
+    {
+      "id": "docentes",
+      "titulo": "Docentes: asistencia y notas"
+    },
+    {
+      "id": "cpr",
+      "titulo": "CPR: trabajos finales"
+    },
+    {
+      "id": "alumnos",
+      "titulo": "Alumnos: mi trabajo final"
+    },
+    {
+      "id": "estados",
+      "titulo": "Estados y semáforo"
+    }
+  ],
+  "preguntas": [
+    {
+      "id": "credenciales-invalidas",
+      "categoria": "acceso",
+      "roles": ["COORDINADOR", "DOCENTE", "CPR", "ALUMNO"],
+      "pregunta": "Me dice \"Credenciales inválidas\", ¿qué hago?",
+      "respuesta": [
+        "Revisá que el correo esté bien escrito y que la contraseña respete mayúsculas y minúsculas.",
+        "Si sos alumno y todavía no cambiaste la contraseña, usá la **contraseña provisoria** del email de aprobación. Copiala tal cual, sin espacios al principio ni al final.",
+        "Si tu legajo fue dado de baja o la reserva de vacante venció, la cuenta se desactiva y no vas a poder ingresar."
+      ]
+    },
+    {
+      "id": "olvide-password",
+      "categoria": "acceso",
+      "roles": ["COORDINADOR", "DOCENTE", "CPR", "ALUMNO"],
+      "pregunta": "Olvidé mi contraseña, ¿cómo la recupero?",
+      "pasos": true,
+      "respuesta": [
+        "Escribile a la coordinación de posgrado y pedile que **reenvíe tus credenciales**.",
+        "Vas a recibir por email una contraseña provisoria nueva; la anterior deja de funcionar.",
+        "Ingresá con esa contraseña: el sistema te va a pedir que elijas una nueva."
+      ]
+    },
+    {
+      "id": "cambiar-password-obligatorio",
+      "categoria": "acceso",
+      "roles": ["ALUMNO"],
+      "pregunta": "¿Por qué me obliga a cambiar la contraseña apenas entro?",
+      "respuesta": [
+        "Porque ingresaste con la **contraseña provisoria** que te llegó por email. Por seguridad, hasta que elijas una propia el sistema no te deja usar ninguna otra sección.",
+        "Completá la contraseña provisoria y dos veces la nueva, y presioná **Guardar contraseña**."
+      ],
+      "ver": "/cambiar-password"
+    },
+    {
+      "id": "requisitos-password",
+      "categoria": "acceso",
+      "roles": ["COORDINADOR", "DOCENTE", "CPR", "ALUMNO"],
+      "pregunta": "¿Qué requisitos tiene la contraseña nueva?",
+      "respuesta": [
+        "Tiene que tener **al menos 8 caracteres** y ser distinta de la actual. Te recomendamos combinar letras, números y algún símbolo."
+      ]
+    },
+    {
+      "id": "sesion-expirada",
+      "categoria": "acceso",
+      "roles": ["COORDINADOR", "DOCENTE", "CPR", "ALUMNO"],
+      "pregunta": "El sistema me sacó y dice que la sesión expiró",
+      "respuesta": [
+        "Por seguridad, la sesión dura unas **8 horas**. Pasado ese tiempo, volvé a ingresar con tu correo y contraseña.",
+        "Lo que ya habías guardado no se pierde: la planilla de asistencia, por ejemplo, se guarda en cada cambio."
+      ]
+    },
+    {
+      "id": "acceso-restringido",
+      "categoria": "acceso",
+      "roles": ["TODOS"],
+      "pregunta": "Me aparece \"Acceso restringido\"",
+      "respuesta": [
+        "Esa pantalla corresponde a otro rol. Cada persona ve solo las secciones de su rol: por ejemplo, un docente no puede abrir la gestión de legajos.",
+        "Si creés que deberías tener acceso, consultá con la coordinación."
+      ]
+    },
+    {
+      "id": "menu-secciones",
+      "categoria": "acceso",
+      "roles": ["TODOS"],
+      "pregunta": "¿Por qué no veo ciertas secciones en el menú?",
+      "respuesta": [
+        "El menú muestra solo lo que tu rol puede usar. Coordinación ve Legajos, Seminarios, Alertas, Estadísticas, Trabajos finales y Sistema. Docentes ven **Mis seminarios**, el CPR ve **Trabajos finales** y los alumnos ven **Mi trabajo final**.",
+        "Sin iniciar sesión se ven Inicio, Cohortes, Inscripción y Ayuda."
+      ]
+    },
+    {
+      "id": "docente-link",
+      "categoria": "acceso",
+      "roles": ["DOCENTE"],
+      "pregunta": "¿Cómo entro como docente si no tengo contraseña?",
+      "respuesta": [
+        "Usá el **link único** que te envió la coordinación: te lleva directo a la planilla de tu seminario.",
+        "Si el link dice que no es válido, puede haberse regenerado. Pedile a la coordinación el link vigente."
+      ]
+    },
+    {
+      "id": "periodo-cerrado",
+      "categoria": "inscripcion",
+      "roles": ["PUBLICO"],
+      "pregunta": "Dice \"El período de inscripción está cerrado\"",
+      "respuesta": [
+        "La coordinación todavía no abrió la inscripción, o ya la cerró. En **Cohortes** podés ver qué cohorte tiene la inscripción abierta.",
+        "Mientras tanto podés completar el formulario y usar **Guardar borrador** para enviarlo cuando se abra."
+      ],
+      "ver": "/cohortes"
+    },
+    {
+      "id": "cuantas-carreras",
+      "categoria": "inscripcion",
+      "roles": ["PUBLICO"],
+      "pregunta": "¿A cuántas carreras me puedo inscribir?",
+      "respuesta": [
+        "Como máximo a **dos carreras** en el mismo período de inscripción. Las elegís en el mismo formulario."
+      ]
+    },
+    {
+      "id": "borrador",
+      "categoria": "inscripcion",
+      "roles": ["PUBLICO"],
+      "pregunta": "¿Puedo completar el formulario en varias veces?",
+      "pasos": true,
+      "respuesta": [
+        "Escribí tu correo principal y presioná **Guardar borrador**. Los datos quedan guardados en el sistema.",
+        "Para seguir, desde cualquier dispositivo, entrá a Inscripción, escribí el mismo correo y presioná **Recuperar borrador de este correo**.",
+        "Importante: el borrador se guarda solo cuando presionás el botón."
+      ],
+      "ver": "/inscripcion"
+    },
+    {
+      "id": "dni-duplicado",
+      "categoria": "inscripcion",
+      "roles": ["PUBLICO"],
+      "pregunta": "Dice que ya existe una preinscripción con mi DNI o mi email",
+      "respuesta": [
+        "No se permiten dos preinscripciones con el mismo DNI o el mismo email en la cohorte actual.",
+        "Si empezaste una y no la terminaste, el sistema te **reenvía por email el link** para continuarla. Revisá también la carpeta de spam.",
+        "Si ya la habías enviado, no hace falta volver a inscribirte: seguí el estado con el link del email de confirmación."
+      ]
+    },
+    {
+      "id": "perdi-link",
+      "categoria": "inscripcion",
+      "roles": ["PUBLICO"],
+      "pregunta": "Perdí el link o el número de seguimiento",
+      "respuesta": [
+        "Buscá el email de confirmación que te enviamos al enviar la preinscripción: ahí están el número de seguimiento y el link.",
+        "Si no lo encontrás, completá de nuevo el formulario con el **mismo DNI y email**. Si tu preinscripción todavía no fue enviada, te reenviamos el link automáticamente. Si ya la enviaste, escribile a la coordinación."
+      ]
+    },
+    {
+      "id": "estado-preinscripcion",
+      "categoria": "inscripcion",
+      "roles": ["PUBLICO"],
+      "pregunta": "¿Cómo sé en qué estado está mi preinscripción?",
+      "respuesta": [
+        "Entrá con el link que te llegó por email: la pantalla muestra el estado y, si la coordinación dejó una observación, su comentario.",
+        "Además, te avisamos por email cada vez que tu preinscripción es observada, aprobada o rechazada."
+      ]
+    },
+    {
+      "id": "me-observaron",
+      "categoria": "inscripcion",
+      "roles": ["PUBLICO"],
+      "pregunta": "Mi preinscripción quedó \"Observada\", ¿qué hago?",
+      "pasos": true,
+      "respuesta": [
+        "Leé el comentario de la coordinación en el email o en la pantalla de tu preinscripción.",
+        "Entrá con el link del email y corregí lo pedido: por ejemplo, reemplazá un documento.",
+        "Volvé a enviar. La preinscripción vuelve a quedar **Pendiente** de revisión."
+      ]
+    },
+    {
+      "id": "reserva-vacante",
+      "categoria": "inscripcion",
+      "roles": ["PUBLICO", "ALUMNO", "COORDINADOR"],
+      "pregunta": "Me aprobaron, ¿cuánto dura la reserva de vacante?",
+      "respuesta": [
+        "**30 días corridos** desde la aprobación. En ese plazo, la coordinación tiene que registrar tu matrícula.",
+        "Si pasan los 30 días sin matricularte, el legajo pasa a **Vencido** automáticamente y se avisa a la coordinación."
+      ]
+    },
+    {
+      "id": "beca",
+      "categoria": "inscripcion",
+      "roles": ["PUBLICO"],
+      "pregunta": "Pedí beca, ¿qué más tengo que presentar?",
+      "respuesta": [
+        "Al marcar la beca elegís el porcentaje (30 % o 100 %). En la documentación se agrega como obligatorio el **Formulario de beca firmado**."
+      ]
+    },
+    {
+      "id": "formato-pdf",
+      "categoria": "documentos",
+      "roles": ["PUBLICO", "ALUMNO", "CPR"],
+      "pregunta": "Dice \"Solo se aceptan archivos en formato PDF\"",
+      "respuesta": [
+        "El sistema solo acepta **PDF**. Si tenés una foto o un documento de Word, convertilo: desde casi cualquier programa podés usar **Imprimir → Guardar como PDF**.",
+        "Un archivo renombrado a .pdf que no es un PDF real también se rechaza."
+      ]
+    },
+    {
+      "id": "archivo-grande",
+      "categoria": "documentos",
+      "roles": ["PUBLICO", "ALUMNO", "CPR"],
+      "pregunta": "Dice \"El archivo es demasiado grande. Máximo permitido: 5MB\"",
+      "respuesta": [
+        "Cada archivo puede pesar hasta **5 MB**. Escaneá con menor resolución (150 ppp alcanza para leer bien) o comprimí el PDF con alguna herramienta para reducir PDFs."
+      ]
+    },
+    {
+      "id": "reemplazar-documento",
+      "categoria": "documentos",
+      "roles": ["PUBLICO"],
+      "pregunta": "Subí un documento equivocado, ¿cómo lo cambio?",
+      "respuesta": [
+        "En la pantalla de documentación, presioná **Reemplazar** en ese documento y elegí el archivo correcto. Con **Ver PDF** podés revisar lo que subiste."
+      ]
+    },
+    {
+      "id": "no-deja-enviar",
+      "categoria": "documentos",
+      "roles": ["PUBLICO"],
+      "pregunta": "No me deja \"Enviar a revisión\"",
+      "respuesta": [
+        "Falta algún documento obligatorio. Abajo de la pantalla está la lista de los que faltan.",
+        "Recordá que si declaraste un título de posgrado o pediste beca, esos documentos también son obligatorios."
+      ]
+    },
+    {
+      "id": "cambiar-despues-enviar",
+      "categoria": "documentos",
+      "roles": ["PUBLICO"],
+      "pregunta": "¿Puedo cambiar documentos después de enviar?",
+      "respuesta": [
+        "No mientras la coordinación revisa tu preinscripción. Si hay que corregir algo, la coordinación la marca como **Observada** y ahí podés volver a modificar los documentos."
+      ]
+    },
+    {
+      "id": "accion-no-aparece",
+      "categoria": "coordinacion",
+      "roles": ["COORDINADOR"],
+      "pregunta": "Al gestionar el estado no aparece la acción que busco",
+      "respuesta": [
+        "Solo se muestran las acciones permitidas para el **estado actual** del legajo. Por ejemplo, para aprobar, el legajo primero tiene que pasar de Pendiente a **En revisión** (acción Revisar).",
+        "Algunas acciones las hace solo el sistema (Vencer y Graduar) y otras el aspirante (Enviar y Corregir). Para pasar un estudiante En riesgo a Activo, asignale **verde** desde Alertas.",
+        "El botón **Workflow de estados** del listado muestra el recorrido completo."
+      ],
+      "ver": "/coordinador/legajos"
+    },
+    {
+      "id": "comentario-obligatorio",
+      "categoria": "coordinacion",
+      "roles": ["COORDINADOR"],
+      "pregunta": "¿Por qué me pide un comentario?",
+      "respuesta": [
+        "**Observar** y **Dar de baja** siempre llevan comentario. En una observación, el comentario le llega por email al aspirante, así que escribí claramente qué tiene que corregir."
+      ]
+    },
+    {
+      "id": "numero-legajo",
+      "categoria": "coordinacion",
+      "roles": ["COORDINADOR", "ALUMNO"],
+      "pregunta": "¿Cuándo y cómo se genera el número de legajo?",
+      "respuesta": [
+        "Al **aprobar** la preinscripción. El formato es AÑO-COHORTE-SECUENCIAL: por ejemplo, **26-001-045** es año 2026, cohorte 1, estudiante 45.",
+        "Antes de la aprobación, el aspirante solo tiene un número de seguimiento (PRE-...)."
+      ]
+    },
+    {
+      "id": "alumno-sin-credenciales",
+      "categoria": "coordinacion",
+      "roles": ["COORDINADOR"],
+      "pregunta": "Un alumno dice que no recibió su usuario y contraseña",
+      "pasos": true,
+      "respuesta": [
+        "Abrí su legajo. En **Cuenta de alumno** vas a ver el usuario (el email del legajo) y si ya ingresó.",
+        "Verificá que el email del legajo sea correcto y pedile que revise la carpeta de spam.",
+        "Presioná **Reenviar credenciales por email**: se genera una contraseña provisoria nueva y la anterior deja de funcionar.",
+        "Si los emails no llegan a nadie, revisá **Sistema → Envío de emails**."
+      ]
+    },
+    {
+      "id": "abrir-inscripcion",
+      "categoria": "coordinacion",
+      "roles": ["COORDINADOR"],
+      "pregunta": "¿Cómo abro o cierro la inscripción de una cohorte?",
+      "respuesta": [
+        "En **Cohortes**, usá **Abrir inscripción** o **Cerrar inscripción** en la tarjeta de la cohorte.",
+        "Solo puede haber una cohorte abierta: al abrir una, las demás se cierran solas."
+      ],
+      "ver": "/cohortes"
+    },
+    {
+      "id": "link-docente",
+      "categoria": "coordinacion",
+      "roles": ["COORDINADOR"],
+      "pregunta": "Un docente dice que su link no funciona",
+      "respuesta": [
+        "En **Seminarios**, usá **Copiar link** en su seminario y reenviáselo: puede que tenga uno viejo.",
+        "Si el link se compartió con alguien que no corresponde, **Regenerar link** invalida el anterior y crea uno nuevo."
+      ],
+      "ver": "/coordinador/seminarios"
+    },
+    {
+      "id": "verde-manual",
+      "categoria": "coordinacion",
+      "roles": ["COORDINADOR"],
+      "pregunta": "¿Por qué el sistema nunca pone a un estudiante en verde solo?",
+      "respuesta": [
+        "Es una regla del posgrado: el sistema asigna **amarillo** y **rojo** automáticamente, pero el **verde** solo lo asigna la coordinación, después de revisar el caso. Se hace con **Asignar verde** en Alertas.",
+        "Si después la situación del estudiante empeora, el semáforo vuelve a cambiar en el próximo recálculo."
+      ],
+      "ver": "/coordinador/alertas"
+    },
+    {
+      "id": "excel",
+      "categoria": "coordinacion",
+      "roles": ["COORDINADOR"],
+      "pregunta": "¿Qué incluye el Excel de legajos?",
+      "respuesta": [
+        "Los legajos de la **búsqueda actual**, con los filtros aplicados: n.º de legajo, apellido y nombre, DNI, estado, carrera y fecha de inscripción.",
+        "Una segunda hoja indica la fecha de generación y los filtros usados."
+      ]
+    },
+    {
+      "id": "tareas-automaticas",
+      "categoria": "coordinacion",
+      "roles": ["COORDINADOR"],
+      "pregunta": "¿Cuándo corren las tareas automáticas?",
+      "respuesta": [
+        "Todos los días de madrugada (alrededor de las 2 AM). Vencen las reservas de más de 30 días, gradúan a quien cumplió los requisitos, recalculan el semáforo y envían recordatorios.",
+        "Para correrlas en el momento, entrá a **Sistema** y usá **Ejecutar ahora**."
+      ],
+      "ver": "/coordinador/sistema"
+    },
+    {
+      "id": "emails-salen",
+      "categoria": "coordinacion",
+      "roles": ["COORDINADOR"],
+      "pregunta": "¿Cómo sé si los emails realmente se están enviando?",
+      "respuesta": [
+        "En **Sistema → Envío de emails**, usá **Enviar email de prueba**. El resultado indica si salió por el servidor de correo o si falló.",
+        "En **Últimos emails enviados** se ve cada aviso con su resultado. Las contraseñas provisorias aparecen ocultas (********)."
+      ],
+      "ver": "/coordinador/sistema"
+    },
+    {
+      "id": "modo-consola",
+      "categoria": "coordinacion",
+      "roles": ["COORDINADOR"],
+      "pregunta": "El email de prueba dice \"Modo consola\"",
+      "respuesta": [
+        "El sistema está configurado para **no enviar** emails: solo los registra. Suele pasar en ambientes de prueba.",
+        "Para que salgan de verdad, el área técnica tiene que configurar el servidor de correo (SMTP) del sistema."
+      ]
+    },
+    {
+      "id": "guardar-planilla",
+      "categoria": "docentes",
+      "roles": ["DOCENTE"],
+      "pregunta": "¿Tengo que guardar la planilla de asistencia?",
+      "respuesta": [
+        "No. Cada vez que marcás Presente o Ausente o escribís una nota, el cambio **se guarda automáticamente**. No hay botón de guardar."
+      ]
+    },
+    {
+      "id": "registrar-clase",
+      "categoria": "docentes",
+      "roles": ["DOCENTE"],
+      "pregunta": "¿Cómo cargo una clase nueva?",
+      "respuesta": [
+        "Presioná **Registrar clase**. Se agrega una columna con la fecha de hoy, que podés cambiar, y todos los estudiantes empiezan como **Ausente**. Marcá Presente a quienes asistieron."
+      ]
+    },
+    {
+      "id": "clase-equivocada",
+      "categoria": "docentes",
+      "roles": ["DOCENTE"],
+      "pregunta": "Cargué una clase por error",
+      "respuesta": [
+        "Usá **Eliminar**, debajo de la fecha de esa clase. Si solo la fecha está mal, cambiala directamente en el campo de fecha."
+      ]
+    },
+    {
+      "id": "porcentaje-asistencia",
+      "categoria": "docentes",
+      "roles": ["DOCENTE", "ALUMNO"],
+      "pregunta": "¿Cómo se calcula el porcentaje de asistencia?",
+      "respuesta": [
+        "Presentes sobre clases dictadas hasta hoy, por 100. Por ejemplo, 7 presentes en 10 clases es **70 %**."
+      ]
+    },
+    {
+      "id": "notas-validas",
+      "categoria": "docentes",
+      "roles": ["DOCENTE"],
+      "pregunta": "¿Qué notas acepta el sistema?",
+      "respuesta": [
+        "Números del **1 al 10** con hasta **un decimal** (por ejemplo, 7 o 7,5). Valores como 11, 0, 7,55 o texto se rechazan con un mensaje."
+      ]
+    },
+    {
+      "id": "cuando-aprueba",
+      "categoria": "docentes",
+      "roles": ["DOCENTE", "ALUMNO"],
+      "pregunta": "¿Cuándo queda aprobado un seminario?",
+      "respuesta": [
+        "Con nota **4 o más** y asistencia de **al menos 75 %**.",
+        "Con nota menor a 4 queda **desaprobado**, cualquiera sea la asistencia."
+      ]
+    },
+    {
+      "id": "recordatorios",
+      "categoria": "docentes",
+      "roles": ["DOCENTE"],
+      "pregunta": "¿Por qué me llegan recordatorios por email?",
+      "respuesta": [
+        "Te llega uno por día si faltan **48 horas o menos** para la fecha límite de actas y todavía hay notas sin cargar.",
+        "También si el seminario **no registra asistencia hace más de 2 semanas**. Los recordatorios terminan cuando cargás lo pendiente."
+      ]
+    },
+    {
+      "id": "no-veo-estudiante",
+      "categoria": "docentes",
+      "roles": ["DOCENTE"],
+      "pregunta": "No veo a un estudiante en mi planilla",
+      "respuesta": [
+        "En la planilla aparecen solo los estudiantes inscriptos en ese seminario. Y cada docente ve únicamente sus propios seminarios.",
+        "Si falta alguien, avisale a la coordinación."
+      ]
+    },
+    {
+      "id": "quien-edita-tf",
+      "categoria": "cpr",
+      "roles": ["CPR", "COORDINADOR"],
+      "pregunta": "¿Quién puede crear o modificar un trabajo final?",
+      "respuesta": [
+        "Solo la **Comisión de Posgrado Regional (CPR)**. La coordinación puede consultarlo, pero no editarlo, y el alumno solo sube las versiones en PDF."
+      ]
+    },
+    {
+      "id": "estudiante-no-aparece",
+      "categoria": "cpr",
+      "roles": ["CPR"],
+      "pregunta": "Al registrar un trabajo no aparece el estudiante",
+      "respuesta": [
+        "Solo aparecen estudiantes **matriculados** (Activo o En riesgo) que **todavía no tienen** un trabajo registrado. Si ya tiene uno, editalo desde el listado con **Editar**."
+      ]
+    },
+    {
+      "id": "tipo-trabajo",
+      "categoria": "cpr",
+      "roles": ["CPR"],
+      "pregunta": "Dice que el tipo de trabajo no corresponde a la carrera",
+      "respuesta": [
+        "En las **especializaciones** corresponde un **TFI**. En **maestrías y doctorados**, una **tesis**."
+      ]
+    },
+    {
+      "id": "fecha-sin-resolucion",
+      "categoria": "cpr",
+      "roles": ["CPR"],
+      "pregunta": "Me pide número de resolución al cargar la fecha de aprobación",
+      "respuesta": [
+        "La fecha de aprobación CPR y el número de resolución se cargan **juntos**. Si todavía no tenés la resolución, dejá los dos campos vacíos."
+      ]
+    },
+    {
+      "id": "corregir-entrega",
+      "categoria": "cpr",
+      "roles": ["CPR"],
+      "pregunta": "¿Cómo corrijo la versión que subió un alumno?",
+      "pasos": true,
+      "respuesta": [
+        "En **Trabajos finales**, presioná **Corregir** en la fila del alumno: la entrega aparece \"En corrección\".",
+        "Revisá el archivo con **Ver PDF entregado** y presioná **Corregir** en esa versión.",
+        "Elegí **Con observaciones** (la devolución es obligatoria) o **Aprobada**. Si querés, adjuntá un PDF con correcciones.",
+        "Presioná **Guardar corrección**: el alumno recibe un email con el resultado."
+      ],
+      "ver": "/cpr/trabajos-finales"
+    },
+    {
+      "id": "aprobar-entrega-gradua",
+      "categoria": "cpr",
+      "roles": ["CPR", "ALUMNO"],
+      "pregunta": "¿Aprobar una entrega gradúa al estudiante?",
+      "respuesta": [
+        "No. La aprobación formal se registra con la **fecha de aprobación CPR** y el **número de resolución**, desde Editar.",
+        "Con eso, y si el estudiante aprobó todos los seminarios obligatorios, el sistema lo pasa a **Graduado** en su proceso diario."
+      ]
+    },
+    {
+      "id": "cuando-recibo-usuario",
+      "categoria": "alumnos",
+      "roles": ["ALUMNO", "PUBLICO"],
+      "pregunta": "¿Cuándo recibo mi usuario para entrar al sistema?",
+      "respuesta": [
+        "Cuando la coordinación **aprueba** tu preinscripción. En el mismo email de aprobación vas a encontrar tu número de legajo, tu usuario (tu email) y una contraseña provisoria."
+      ]
+    },
+    {
+      "id": "no-puedo-subir",
+      "categoria": "alumnos",
+      "roles": ["ALUMNO"],
+      "pregunta": "¿Por qué no puedo subir una versión nueva?",
+      "respuesta": [
+        "La última versión todavía está **en corrección**: esperá la devolución del CPR.",
+        "La última versión fue **aprobada**, o el trabajo ya tiene la aprobación CPR.",
+        "El CPR todavía no registró tu trabajo final, o tu legajo no está activo."
+      ],
+      "ver": "/alumno/trabajo-final",
+      "lista": true
+    },
+    {
+      "id": "tf-no-registrado",
+      "categoria": "alumnos",
+      "roles": ["ALUMNO"],
+      "pregunta": "Dice que el CPR todavía no registró mi trabajo final",
+      "respuesta": [
+        "El título, el tipo y el director/a de tu trabajo los carga la Comisión de Posgrado Regional. Hasta que lo haga no podés subir versiones. Consultá con la CPR o con la coordinación."
+      ]
+    },
+    {
+      "id": "ver-devolucion",
+      "categoria": "alumnos",
+      "roles": ["ALUMNO"],
+      "pregunta": "¿Dónde veo la devolución del CPR?",
+      "respuesta": [
+        "En **Mi trabajo final → Historial de entregas**. Cada versión muestra su estado y la devolución del CPR.",
+        "Si el CPR adjuntó un archivo con correcciones, aparece el botón **Ver PDF corregido**."
+      ],
+      "ver": "/alumno/trabajo-final"
+    },
+    {
+      "id": "avisos-email-alumno",
+      "categoria": "alumnos",
+      "roles": ["ALUMNO"],
+      "pregunta": "¿Me avisan cuando el CPR corrige?",
+      "respuesta": [
+        "Sí. Cada vez que el CPR corrige una versión te llega un email con el resultado (observada o aprobada) y la devolución."
+      ]
+    },
+    {
+      "id": "estados-legajo",
+      "categoria": "estados",
+      "roles": ["TODOS"],
+      "pregunta": "¿Qué significa cada estado del legajo?",
+      "respuesta": [
+        "**Borrador**: el formulario está guardado, pero todavía no se envió.",
+        "**Pendiente**: enviado, esperando revisión.",
+        "**En revisión**: la coordinación lo está evaluando.",
+        "**Observado**: hay algo para corregir.",
+        "**Completado**: aprobado, con número de legajo y vacante reservada 30 días.",
+        "**Rechazado**: no fue aceptado.",
+        "**Vencido**: pasaron 30 días sin matricularse.",
+        "**Activo**: matriculado y cursando.",
+        "**En riesgo**: el semáforo detectó riesgo académico.",
+        "**Graduado**: terminó la carrera.",
+        "**Baja**: dejó la carrera."
+      ],
+      "lista": true
+    },
+    {
+      "id": "semaforo-colores",
+      "categoria": "estados",
+      "roles": ["COORDINADOR", "CPR", "ALUMNO"],
+      "pregunta": "¿Qué significan los colores del semáforo?",
+      "respuesta": [
+        "**Amarillo**: atención. Por ejemplo, en especialización, más del 50 % del plazo y el TFI sin iniciar.",
+        "**Rojo**: riesgo alto. Por ejemplo, en especialización, más del 75 % del plazo y algún seminario adeudado. Se avisa a la coordinación.",
+        "**Verde**: sin riesgo. Solo lo asigna la coordinación. El semáforo se recalcula todos los días."
+      ],
+      "lista": true
+    },
+    {
+      "id": "mas-ayuda",
+      "categoria": "estados",
+      "roles": ["TODOS"],
+      "pregunta": "No encontré mi respuesta, ¿a quién consulto?",
+      "respuesta": [
+        "Escribile a la **coordinación de posgrado**. Si tu duda es sobre el trabajo final, a la **Comisión de Posgrado Regional**.",
+        "El **manual de usuario** completo, con capturas paso a paso, se puede descargar desde esta misma página."
+      ]
+    }
+  ]
+}

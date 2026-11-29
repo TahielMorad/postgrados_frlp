@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { Route, Routes } from "react-router";
+import { MiTrabajoFinalPage } from "../features/alumno/pages/MiTrabajoFinalPage";
+import { AyudaPage } from "../features/ayuda/pages/AyudaPage";
 import { DocenteAccesoPage } from "../features/docente/pages/DocenteAccesoPage";
 import { MisSeminariosPage } from "../features/docente/pages/MisSeminariosPage";
 import { PlanillaPage } from "../features/docente/pages/PlanillaPage";
@@ -8,6 +10,7 @@ import { AlertasSemaforoPage } from "../features/graduacion/pages/AlertasSemafor
 import { TrabajosFinalesPage } from "../features/graduacion/pages/TrabajosFinalesPage";
 import { DashboardPage } from "../features/reportes/pages/DashboardPage";
 import { SistemaPage } from "../features/reportes/pages/SistemaPage";
+import { CambiarPasswordPage } from "../pages/CambiarPasswordPage";
 import { CohortesPage } from "../pages/CohortesPage";
 import { DocumentosPage } from "../pages/DocumentosPage";
 import { HomePage } from "../pages/HomePage";
@@ -34,7 +37,10 @@ export function AppRouter() {
       <Route path="/inscripcion" element={<InscripcionPage />} />
       <Route path="/inscripcion/documentos" element={<DocumentosPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/ayuda" element={<AyudaPage />} />
       <Route path="/docente/:token" element={<DocenteAccesoPage />} />
+      {/* Cualquier usuario logueado (obligatorio con contraseña provisoria). */}
+      <Route path="/cambiar-password" element={<CambiarPasswordPage />} />
 
       {/* Core: coordinación */}
       <Route
@@ -94,6 +100,16 @@ export function AppRouter() {
         element={
           <Protegida roles={COORD}>
             <AlertasSemaforoPage />
+          </Protegida>
+        }
+      />
+
+      {/* MOD-C: alumno (entregas del trabajo final) */}
+      <Route
+        path="/alumno/trabajo-final"
+        element={
+          <Protegida roles={["ALUMNO"]}>
+            <MiTrabajoFinalPage />
           </Protegida>
         }
       />

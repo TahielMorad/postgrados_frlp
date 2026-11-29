@@ -18,6 +18,8 @@ import {
   fetchTrabajosFinales,
   registrarAvance,
 } from "../api/graduacionApi";
+import { ModalEntregas } from "../components/EntregasTrabajo";
+import { BadgeEntrega } from "../components/HistorialEntregas";
 import type { TrabajoFinal, TrabajoFinalForm } from "../types/graduacion";
 
 const vacio: TrabajoFinalForm = {
@@ -287,10 +289,11 @@ function FormularioAvance({
 /** RF-GRAD-001 / BR-004: solo la CPR crea y modifica; la coordinación consulta. */
 export function TrabajosFinalesPage() {
   const { tieneRol, usuario } = useAuth();
-  const esCpr = usuario?.rol === "CPR" || usuario?.rol === "ADMIN";
+  const esCpr = usuario?.rol === "CPR";
   const { estado, recargar } = useCarga(fetchTrabajosFinales, []);
   const [editando, setEditando] = useState<TrabajoFinal | "nuevo" | null>(null);
   const [avance, setAvance] = useState<TrabajoFinal | null>(null);
+  const [entregas, setEntregas] = useState<TrabajoFinal | null>(null);
 
   return (
     <PageLayout width="wide">
@@ -299,7 +302,7 @@ export function TrabajosFinalesPage() {
         title="Trabajos finales y tesis"
         description={
           esCpr
-            ? "Registrá TFI y tesis, sus directores, avances y la aprobación de la CPR."
+            ? "Registrá TFI y tesis, corregí las versiones que suben los alumnos y cargá la aprobación de la CPR."
             : "Consulta de trabajos finales. Solo la Comisión de Posgrado Regional puede modificarlos."
         }
         actions={
@@ -341,6 +344,7 @@ export function TrabajosFinalesPage() {
                   <th scope="col">Estudiante</th>
                   <th scope="col">Tipo / Título</th>
                   <th scope="col">Dirección</th>
+                  <th scope="col">Entregas del alumno</th>
                   <th scope="col">Último avance</th>
                   <th scope="col">Aprobación CPR</th>
                   {esCpr && <th scope="col">Acciones</th>}
@@ -369,6 +373,34 @@ export function TrabajosFinalesPage() {
                         <span className="block text-xs text-neutral-500">
                           Co: {t.codirector}
                         </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      {t.ultimaEntrega ? (
+                        <div className="flex flex-col items-start gap-1">
+                          <BadgeEntrega estado={t.ultimaEntrega.estado} />
+                          <span className="text-xs text-neutral-500">
+                            Versión {t.ultimaEntrega.version} de {t.entregas}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-neutral-500">Sin entregas</span>
+                      )}
+                      {t.entregas > 0 && (
+                        <Button
+                          size="sm"
+                          variant={
+                            esCpr && t.ultimaEntrega?.estado === "EN_CORRECCION"
+                              ? "primary"
+                              : "ghost"
+                          }
+                          className="mt-2"
+                          onClick={() => setEntregas(t)}
+                        >
+                          {esCpr && t.ultimaEntrega?.estado === "EN_CORRECCION"
+                            ? "Corregir"
+                            : "Ver entregas"}
+                        </Button>
                       )}
                     </td>
                     <td className="px-4 py-3 text-sm">
@@ -433,6 +465,14 @@ export function TrabajosFinalesPage() {
             }}
           />
         </Modal>
+      )}
+      {entregas && (
+        <ModalEntregas
+          trabajo={entregas}
+          puedeCorregir={esCpr}
+          onClose={() => setEntregas(null)}
+          onCorregida={recargar}
+        />
       )}
       {avance && (
         <Modal

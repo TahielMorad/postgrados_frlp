@@ -5,6 +5,8 @@ export const BASE_URL = import.meta.env.VITE_API_URL || "/api/v1";
 export const AUTH_TOKEN_KEY = "auth_token";
 export const AUTH_USER_KEY = "posgrados_auth_user";
 export const EVENTO_SESION_EXPIRADA = "auth:expirada";
+/** El backend exige cambiar la contraseña provisoria (403 CAMBIAR_PASSWORD). */
+export const EVENTO_CAMBIAR_PASSWORD = "auth:cambiar-password";
 
 /** Error de la API con el status HTTP y los errores por campo (422). */
 export class ApiError extends Error {
@@ -71,6 +73,15 @@ function interpretarError(
   return { mensaje: `Error inesperado del servidor (HTTP ${status})`, campos };
 }
 
+function codigoDe(data: unknown): string | undefined {
+  const { detail } = (data ?? {}) as { detail?: unknown };
+  if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+    const { codigo } = detail as { codigo?: unknown };
+    return typeof codigo === "string" ? codigo : undefined;
+  }
+  return undefined;
+}
+
 export interface OpcionesApi extends RequestInit {
   /** Token secreto del aspirante (header X-Legajo-Token). */
   legajoToken?: string | null;
@@ -118,6 +129,9 @@ async function ejecutar(
       localStorage.removeItem(AUTH_TOKEN_KEY);
       localStorage.removeItem(AUTH_USER_KEY);
       window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
+    }
+    if (response.status === 403 && codigoDe(data) === "CAMBIAR_PASSWORD") {
+      window.dispatchEvent(new Event(EVENTO_CAMBIAR_PASSWORD));
     }
     const { mensaje, campos } = interpretarError(response.status, data);
     throw new ApiError(response.status, mensaje, data, campos);

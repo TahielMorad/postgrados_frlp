@@ -9,19 +9,20 @@ from slowapi.errors import RateLimitExceeded
 from config import settings
 from rate_limit import limiter, rate_limit_handler
 from routers import (
-    admin,
     asistencia,
     auth,
     calificaciones,
     carreras,
     cohortes,
     documentos,
+    entregas_tf,
     health,
     inscripciones,
     legajos,
     reportes,
     semaforo,
     seminarios,
+    sistema,
     trabajos_finales,
 )
 from services.scheduler import iniciar_scheduler
@@ -119,9 +120,10 @@ for modulo in (
     asistencia,
     calificaciones,
     trabajos_finales,
+    entregas_tf,
     semaforo,
     reportes,
-    admin,
+    sistema,
 ):
     app.include_router(modulo.router, prefix=settings.API_V1_STR)
 

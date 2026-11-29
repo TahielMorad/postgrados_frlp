@@ -27,3 +27,8 @@ class TrabajoFinal(Base):
     updated_at = Column(DateTime, default=ahora, onupdate=ahora)
 
     legajo = relationship("Legajo", back_populates="trabajo_final")
+    entregas = relationship(
+        "EntregaTrabajoFinal",
+        back_populates="trabajo_final",
+        order_by="EntregaTrabajoFinal.version",
+    )

@@ -1,7 +1,19 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from "../api/client";
-import { AuthProvider, useAuth } from "./AuthContext";
+import { MemoryRouter, Route, Routes } from "react-router";
+import {
+  AUTH_TOKEN_KEY,
+  AUTH_USER_KEY,
+  EVENTO_CAMBIAR_PASSWORD,
+} from "../api/client";
+import type { UsuarioAuth } from "../api/types";
+import {
+  AuthProvider,
+  RUTA_CAMBIAR_PASSWORD,
+  rutaTrasLogin,
+  useAuth,
+} from "./AuthContext";
+import { ProtectedRoute } from "./ProtectedRoute";
 
 function MostrarRol() {
   const { usuario, token } = useAuth();
@@ -50,5 +62,64 @@ describe("AuthProvider", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: null }));
     });
     expect(screen.getByText("sin sesión|sin token")).toBeTruthy();
+  });
+});
+
+const alumno: UsuarioAuth = {
+  id: "2",
+  email: "alumno@x.com",
+  nombre: "Alumno",
+  rol: "ALUMNO",
+  legajoId: "leg-1",
+};
+
+describe("rutaTrasLogin", () => {
+  it("lleva al alumno a su trabajo final", () => {
+    expect(rutaTrasLogin(alumno)).toBe("/alumno/trabajo-final");
+  });
+
+  it("con contraseña provisoria obliga a cambiarla primero", () => {
+    expect(
+      rutaTrasLogin({ ...alumno, debeCambiarPassword: true }, "/otra"),
+    ).toBe(RUTA_CAMBIAR_PASSWORD);
+  });
+});
+
+describe("ProtectedRoute", () => {
+  function renderizar() {
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={["/alumno/trabajo-final"]}>
+          <Routes>
+            <Route
+              path="/alumno/trabajo-final"
+              element={
+                <ProtectedRoute rolesPermitidos={["ALUMNO"]}>
+                  <p>Mi trabajo final</p>
+                </ProtectedRoute>
+              }
+            />
+            <Route path={RUTA_CAMBIAR_PASSWORD} element={<p>Cambiar</p>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+  }
+
+  it("ya no existe el superusuario ADMIN", () => {
+    guardarSesion("ADMIN", "token-admin");
+    renderizar();
+    expect(screen.getByText("Acceso restringido")).toBeTruthy();
+  });
+
+  it("redirige a cambiar la contraseña cuando el backend lo exige", () => {
+    guardarSesion("ALUMNO", "token-alumno");
+    renderizar();
+    expect(screen.getByText("Mi trabajo final")).toBeTruthy();
+
+    act(() => {
+      window.dispatchEvent(new Event(EVENTO_CAMBIAR_PASSWORD));
+    });
+    expect(screen.getByText("Cambiar")).toBeTruthy();
   });
 });

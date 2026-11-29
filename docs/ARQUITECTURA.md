@@ -517,8 +517,10 @@ frontend/
 | `ASPIRANTE` | Solo su propio legajo (lectura/escritura) | Registro público + link de seguimiento |
 | `DOCENTE` | Solo sus seminarios (asistencia y notas) | Link con token opaco generado por coordinador |
 | `COORDINADOR` | Todos los legajos + gestión de cohortes | Login con email y contraseña |
-| `CPR` | Datos de tesis/TFI (creación/modificación) | Login con email y contraseña |
-| `ADMIN` | Configuración del sistema | Login + opcional: 2FA |
+| `CPR` | Datos de tesis/TFI (creación/modificación) y corrección de las entregas | Login con email y contraseña |
+| `ALUMNO` | Solo su trabajo final: sube versiones en PDF y ve la devolución del CPR | Login con email y contraseña provisoria (enviada por email al aprobar el legajo; se cambia en el primer ingreso) |
+
+No hay superusuario: cada endpoint declara explícitamente los roles que admite (`deps.require_roles`).
 
 ### 7.3 Implementación de la autorización (FastAPI)
 

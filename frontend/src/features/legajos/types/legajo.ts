@@ -114,6 +114,13 @@ export interface LegajoDetalle extends LegajoListado {
     numeroResolucion: string | null;
   } | null;
   transiciones: TransicionLegajo[];
+  /** Cuenta de usuario ALUMNO (se crea al aprobar el legajo). */
+  cuentaAlumno: {
+    email: string;
+    activa: boolean;
+    debeCambiarPassword: boolean;
+  } | null;
+  puedeEnviarCredenciales: boolean;
 }
 
 export type FiltroBeca = "" | "SI" | "NO";

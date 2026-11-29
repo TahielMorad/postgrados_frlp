@@ -43,10 +43,14 @@ La primera vez tarda unos minutos (construye las imágenes). El backend corre la
 |-----|-------|------------|---------|
 | Coordinación | `admin@fenix.test` | `Admin1234!` | Legajos, seminarios, alertas, estadísticas |
 | Docente | `docente@fenix.test` | `Docente1234!` | Mis seminarios (o el link único del seminario) |
-| CPR | `cpr@fenix.test` | `Cpr1234!` | Trabajos finales y tesis |
-| Administración | `admin@prueba.com` | `admin123` | Todo |
+| CPR | `cpr@fenix.test` | `Cpr1234!` | Trabajos finales y tesis: registra y corrige las entregas |
+| Alumno | `alumno@fenix.test` | `Alumno1234!` | Mi trabajo final: sube versiones y ve las correcciones del CPR |
 
-Las contraseñas se configuran con `SEED_*_PASSWORD` en `.env`. Los emails, en desarrollo, no se envían: se muestran en el log del backend y en **Coordinación → Sistema** (`EMAIL_BACKEND=console`).
+No hay un rol de superusuario: cada usuario ve solo lo de su rol.
+
+Las cuentas de alumno se crean solas cuando la coordinación **aprueba** un legajo: el usuario (email del legajo) y una contraseña provisoria llegan por email junto al número de legajo, y en el primer ingreso hay que cambiarla.
+
+Las contraseñas semilla se configuran con `SEED_*_PASSWORD` en `.env`. Los emails, en desarrollo, no se envían: se muestran en el log del backend y en **Coordinación → Sistema** (`EMAIL_BACKEND=console`). Para enviarlos de verdad, ver [onboarding/SETUP_LOCAL.md](onboarding/SETUP_LOCAL.md#activar-el-envío-real-de-emails).
 
 ### Qué incluye
 

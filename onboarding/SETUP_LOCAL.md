@@ -155,6 +155,31 @@ Abrí estos URLs en tu navegador:
 | Coordinador | `admin@fenix.test` | `Admin1234!` |
 | Docente | `docente@fenix.test` | `Docente1234!` |
 | CPR | `cpr@fenix.test` | `Cpr1234!` |
+| Alumno | `alumno@fenix.test` | `Alumno1234!` |
+
+### Activar el envío real de emails
+
+Por defecto (`EMAIL_BACKEND=console`) los emails **no salen**: se imprimen en el log del backend (`docker compose logs -f backend`) y quedan registrados en **Coordinación → Sistema → Últimos emails enviados**. Los que llevan la contraseña provisoria del alumno se registran con la contraseña enmascarada (`********`); en modo consola la contraseña real solo aparece en el log del backend.
+
+Para enviarlos de verdad:
+
+1. En el `.env` de la raíz poné `EMAIL_BACKEND=smtp` y completá `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` y `SMTP_TLS`. Hay ejemplos para el SMTP institucional y para Gmail en [`.env.example`](../.env.example).
+2. Reiniciá el backend: `docker compose up -d backend`.
+3. Entrá como coordinación a **Sistema → Envío de emails** y usá **Enviar email de prueba**. El resultado dice si salió (`Enviado por SMTP`) o si falló (el detalle queda en el log del backend).
+
+Emails que envía el sistema:
+
+| Cuándo | A quién | Contenido |
+|--------|---------|-----------|
+| El aspirante envía o corrige la preinscripción | Aspirante | Número de seguimiento |
+| La coordinación observa o rechaza | Aspirante | Comentario de la coordinación |
+| La coordinación **aprueba** el legajo | Alumno | Número de legajo, **usuario y contraseña provisoria** |
+| La coordinación reenvía las credenciales | Alumno | Nueva contraseña provisoria |
+| El alumno sube una versión del trabajo final | CPR | Aviso de entrega para corregir |
+| El CPR corrige una entrega | Alumno | Resultado (observada / aprobada) y devolución |
+| Tareas diarias (vencimientos, semáforo, recordatorios) | Coordinación / docentes | Avisos automáticos |
+
+Los avisos del alumno y del trabajo final se envían **después** de guardar el cambio en la base: si la operación falla, no sale ningún email.
 
 ---
 

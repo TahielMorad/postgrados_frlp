@@ -5,6 +5,7 @@ from models.carrera import Carrera
 from models.clase import Clase
 from models.cohorte import Cohorte
 from models.documento import Documento
+from models.entrega_trabajo_final import EntregaTrabajoFinal
 from models.inscripcion_seminario import InscripcionSeminario
 from models.legajo import Legajo
 from models.notificacion import Notificacion
@@ -25,5 +26,6 @@ __all__ = [
     "Clase",
     "Asistencia",
     "TrabajoFinal",
+    "EntregaTrabajoFinal",
     "Notificacion",
 ]

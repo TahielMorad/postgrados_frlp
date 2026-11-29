@@ -169,7 +169,6 @@ def _seed_catalogos(db: Session) -> dict[str, Carrera]:
 
 def _seed_usuarios(db: Session) -> None:
     usuarios = [
-        ("admin@prueba.com", settings.SEED_ADMIN_PASSWORD, "Administrador Posgrados", "ADMIN"),
         ("admin@fenix.test", settings.SEED_COORDINADOR_PASSWORD, "María González", "COORDINADOR"),
         ("cpr@fenix.test", settings.SEED_CPR_PASSWORD, "Laura Martínez", "CPR"),
     ] + [(email, settings.SEED_DOCENTE_PASSWORD, nombre, "DOCENTE") for email, nombre in DOCENTES]
@@ -329,9 +328,38 @@ def _backfill(db: Session, carreras: dict[str, Carrera]) -> None:
     db.flush()
 
 
+# Alumna de demo: Ana Laura Rodríguez (ACTIVO, Especialización, cohorte 2026).
+ALUMNO_SEMILLA = ("alumno@fenix.test", "28456789")
+
+
+def _seed_alumno(db: Session) -> None:
+    """Usuario ALUMNO de demo vinculado a un legajo activo.
+
+    Se busca el legajo por DNI y no por id: en bases cargadas con versiones
+    anteriores de la semilla el legajo tiene otro id.
+    """
+    email, dni = ALUMNO_SEMILLA
+    legajo = legajo_por_dni(db, dni, COHORTE_2026)
+    if not legajo or db.query(Usuario.id).filter(
+        (Usuario.email == email) | (Usuario.legajo_id == legajo.id)
+    ).first():
+        return
+    db.add(
+        Usuario(
+            email=email,
+            password_hash=get_password_hash(settings.SEED_ALUMNO_PASSWORD),
+            nombre=f"{legajo.nombre} {legajo.apellido}",
+            rol="ALUMNO",
+            legajo_id=legajo.id,
+        )
+    )
+    db.flush()
+
+
 def seed(db: Session) -> int:
     carreras = _seed_catalogos(db)
     _seed_usuarios(db)
     creados = _seed_legajos(db, carreras)
     _backfill(db, carreras)
+    _seed_alumno(db)
     return creados

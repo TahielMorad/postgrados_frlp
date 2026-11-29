@@ -6,9 +6,12 @@ import { Modal } from "../../../shared/components/Modal";
 import { descargarDocumento } from "../api/documentosApi";
 
 interface VisorPdfProps {
-  documentoId: string;
+  /** Documento del legajo. Se ignora si se pasa `cargar`. */
+  documentoId?: string;
   titulo: string;
   legajoToken?: string | null;
+  /** Descarga alternativa (ej. entregas del trabajo final). */
+  cargar?: () => Promise<Blob>;
   onClose: () => void;
 }
 
@@ -17,6 +20,7 @@ export function VisorPdf({
   documentoId,
   titulo,
   legajoToken,
+  cargar,
   onClose,
 }: VisorPdfProps) {
   const [url, setUrl] = useState<string | null>(null);
@@ -25,7 +29,10 @@ export function VisorPdf({
   useEffect(() => {
     let objectUrl: string | null = null;
     let activo = true;
-    descargarDocumento(documentoId, legajoToken)
+    const descarga = cargar
+      ? cargar()
+      : descargarDocumento(documentoId ?? "", legajoToken);
+    descarga
       .then((blob) => {
         if (!activo) return;
         objectUrl = URL.createObjectURL(
@@ -40,6 +47,8 @@ export function VisorPdf({
       activo = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
+    // `cargar` suele ser una función nueva en cada render: se descarga una vez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentoId, legajoToken]);
 
   return (

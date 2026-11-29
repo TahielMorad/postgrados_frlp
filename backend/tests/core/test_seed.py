@@ -73,3 +73,18 @@ def test_seed_no_deja_numero_en_legajos_sin_aprobar(db):
         .count()
     )
     assert con_numero == 0
+
+
+def test_seed_crea_alumna_de_demo_sin_admin(db):
+    from models.usuario import Usuario
+
+    run_seed_data(db)
+    db.commit()
+    run_seed_data(db)  # idempotente
+    db.commit()
+
+    alumno = db.query(Usuario).filter(Usuario.email == "alumno@fenix.test").one()
+    legajo = db.get(Legajo, alumno.legajo_id)
+    assert alumno.rol == "ALUMNO" and legajo.dni == "28456789" and legajo.estado == "ACTIVO"
+    assert legajo.trabajo_final is not None  # para la demo de entregas
+    assert db.query(Usuario).filter(Usuario.rol == "ADMIN").count() == 0

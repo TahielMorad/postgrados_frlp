@@ -136,7 +136,9 @@ def test_graduacion_automatica_sin_requisitos_no_gradua(db, catalogo):
 def test_transiciones_disponibles_coordinador():
     acciones = {t.accion for t in legajo_workflow.transiciones_disponibles("EN_REVISION", "COORDINADOR")}
     assert acciones == {"OBSERVAR", "APROBAR", "RECHAZAR"}
-    assert legajo_workflow.transiciones_disponibles("COMPLETADO", "ADMIN")[0].accion == "MATRICULAR"
+    assert legajo_workflow.transiciones_disponibles("COMPLETADO", "COORDINADOR")[0].accion == "MATRICULAR"
+    # Sin superusuario: un rol que no es el de la transición no la ve.
+    assert legajo_workflow.transiciones_disponibles("COMPLETADO", "ADMIN") == []
     assert legajo_workflow.transiciones_disponibles("BORRADOR", "COORDINADOR") == []
 
 

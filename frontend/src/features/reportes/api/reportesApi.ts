@@ -65,17 +65,41 @@ export function exportarEstadisticas(): Promise<void> {
 export function fetchNotificaciones(
   signal?: AbortSignal,
 ): Promise<Notificacion[]> {
-  return apiFetch<Notificacion[]>("/admin/notificaciones?limite=100", {
+  return apiFetch<Notificacion[]>("/sistema/notificaciones?limite=100", {
     signal,
   });
 }
 
 export function fetchTareas(signal?: AbortSignal): Promise<Tarea[]> {
-  return apiFetch<Tarea[]>("/admin/jobs", { signal });
+  return apiFetch<Tarea[]>("/sistema/jobs", { signal });
 }
 
 export function ejecutarTarea(
   nombre: string,
 ): Promise<{ tarea: string; resultado: Record<string, number> }> {
-  return apiFetch(`/admin/jobs/${nombre}/run`, { method: "POST" });
+  return apiFetch(`/sistema/jobs/${nombre}/run`, { method: "POST" });
+}
+
+export interface ConfiguracionEmail {
+  backend: string;
+  servidor: string;
+  remitente: string;
+  tls: boolean;
+  autenticado: boolean;
+}
+
+export function fetchConfiguracionEmail(
+  signal?: AbortSignal,
+): Promise<ConfiguracionEmail> {
+  return apiFetch<ConfiguracionEmail>("/sistema/email", { signal });
+}
+
+/** Envía un email de prueba (por defecto, al coordinador logueado). */
+export function enviarEmailPrueba(
+  destinatario?: string,
+): Promise<{ destinatario: string; estado: string }> {
+  return apiFetch("/sistema/email-prueba", {
+    method: "POST",
+    body: JSON.stringify({ destinatario: destinatario || null }),
+  });
 }

@@ -23,7 +23,10 @@ const enlacesPublicos: Enlace[] = [
   { to: "/", texto: "Inicio" },
   { to: "/cohortes", texto: "Cohortes" },
   { to: "/inscripcion", texto: "Inscripción" },
+  { to: "/ayuda", texto: "Ayuda" },
 ];
+
+const enlaceAyuda: Enlace = { to: "/ayuda", texto: "Ayuda" };
 
 const enlacesPorRol: Record<Rol, Enlace[]> = {
   COORDINADOR: [
@@ -34,17 +37,16 @@ const enlacesPorRol: Record<Rol, Enlace[]> = {
     { to: "/cpr/trabajos-finales", texto: "Trabajos finales" },
     { to: "/coordinador/sistema", texto: "Sistema" },
   ],
-  ADMIN: [],
   DOCENTE: [{ to: "/docente", texto: "Mis seminarios" }],
   CPR: [{ to: "/cpr/trabajos-finales", texto: "Trabajos finales" }],
+  ALUMNO: [{ to: "/alumno/trabajo-final", texto: "Mi trabajo final" }],
 };
-enlacesPorRol.ADMIN = enlacesPorRol.COORDINADOR;
 
 export function AppShell({ children }: AppShellProps) {
   const { usuario, logout } = useAuth();
   const navigate = useNavigate();
   const enlaces = usuario
-    ? [enlacesPublicos[0], ...enlacesPorRol[usuario.rol]]
+    ? [enlacesPublicos[0], ...enlacesPorRol[usuario.rol], enlaceAyuda]
     : enlacesPublicos;
 
   const handleLogout = () => {

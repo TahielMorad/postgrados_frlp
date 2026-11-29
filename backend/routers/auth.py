@@ -8,8 +8,14 @@ from models.enums import Rol
 from models.seminario import Seminario
 from models.usuario import Usuario
 from rate_limit import limiter
-from schemas.auth import DocenteLinkRequest, LoginRequest, LoginResponse, UsuarioResponse
-from security import create_access_token, verify_password
+from schemas.auth import (
+    CambiarPasswordRequest,
+    DocenteLinkRequest,
+    LoginRequest,
+    LoginResponse,
+    UsuarioResponse,
+)
+from security import create_access_token, get_password_hash, verify_password
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -65,6 +71,33 @@ def acceso_docente_por_link(
 
 @router.get("/me", response_model=UsuarioResponse)
 def yo(usuario: Usuario = Depends(get_current_user)):
+    return usuario
+
+
+@router.post("/cambiar-password", response_model=UsuarioResponse)
+@limiter.limit("10/minute")
+def cambiar_password(
+    request: Request,
+    body: CambiarPasswordRequest,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(get_current_user),
+):
+    """Cambio de contraseña. Obligatorio en el primer ingreso del alumno
+    (contraseña provisoria enviada por email)."""
+    if not verify_password(body.passwordActual, usuario.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La contraseña actual no es correcta.",
+        )
+    if body.passwordNueva == body.passwordActual:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="La nueva contraseña tiene que ser distinta de la actual.",
+        )
+    usuario.password_hash = get_password_hash(body.passwordNueva)
+    usuario.debe_cambiar_password = False
+    db.commit()
+    db.refresh(usuario)
     return usuario
 
 

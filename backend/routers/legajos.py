@@ -17,7 +17,7 @@ from schemas.legajo import (
     LegajoResponse,
     LegajoUpdateEstado,
 )
-from services import inscripcion_service, legajo_workflow
+from services import cuenta_alumno, inscripcion_service, legajo_workflow
 from services.documentos_service import (
     descripcion_faltantes,
     documentos_faltantes,
@@ -28,6 +28,9 @@ from services.legajo_query import FiltrosLegajo, a_response, construir_query, do
 router = APIRouter(prefix="/legajos", tags=["Legajos"])
 
 coordinacion = require_roles(Rol.COORDINADOR.value)
+
+# Estados en los que el estudiante tiene (o puede tener) cuenta de alumno.
+ESTADOS_CON_CUENTA = ("COMPLETADO", "ACTIVO", "EN_RIESGO", "GRADUADO")
 
 
 def _obtener(db: Session, legajo_id: str) -> Legajo:
@@ -172,6 +175,7 @@ def obtener_legajo(
     """Detalle completo del legajo, con documentos, historial y acciones."""
     l = _obtener(db, legajo_id)
     tf = l.trabajo_final
+    cuenta = cuenta_alumno.usuario_de_legajo(db, l)
     return {
         **a_response(l).model_dump(),
         "tipoDocumento": l.tipo_documento,
@@ -221,6 +225,16 @@ def obtener_legajo(
             legajo_workflow.serializar(t)
             for t in legajo_workflow.transiciones_disponibles(l.estado, usuario.rol)
         ],
+        "cuentaAlumno": (
+            {
+                "email": cuenta.email,
+                "activa": bool(cuenta.activo),
+                "debeCambiarPassword": bool(cuenta.debe_cambiar_password),
+            }
+            if cuenta
+            else None
+        ),
+        "puedeEnviarCredenciales": l.estado in ESTADOS_CON_CUENTA,
     }
 
 
@@ -251,3 +265,26 @@ def cambiar_estado_legajo(
     db.commit()
     db.refresh(legajo)
     return a_response(legajo)
+
+
+@router.post("/{legajo_id}/acceso-alumno")
+def reenviar_credenciales_alumno(
+    legajo_id: str, db: Session = Depends(get_db), _: Usuario = Depends(coordinacion)
+):
+    """Genera una nueva contraseña provisoria para la cuenta ALUMNO del legajo
+    (la crea si falta) y la envía por email. La contraseña nunca se devuelve."""
+    legajo = _obtener(db, legajo_id)
+    if legajo.estado not in ESTADOS_CON_CUENTA:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Solo los legajos aprobados tienen cuenta de alumno.",
+        )
+    usuario = cuenta_alumno.reenviar_credenciales(db, legajo)
+    if not usuario:
+        db.commit()  # registra el aviso a la coordinación
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="El email del legajo ya pertenece a otro usuario del sistema que no es alumno.",
+        )
+    db.commit()
+    return {"mensaje": f"Enviamos usuario y contraseña provisoria a {legajo.email}."}

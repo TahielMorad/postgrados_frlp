@@ -51,7 +51,6 @@ El sistema cuenta con usuarios semilla precargados automáticamente durante el d
 
 | Rol | Email | Contraseña | Permisos |
 |-----|-------|------------|----------|
-| **Administrador / Coordinador (Principal)** | `admin@prueba.com` | `admin123` | Acceso completo al Panel de Legajos, Cambios de Estado y Filtros |
 | **Coordinadora Académica** | `admin@fenix.test` | `Admin1234!` | Gestión de legajos y cohortes |
 | **Docente** | `docente@fenix.test` | `Docente1234!` | Consulta de aspirantes matriculados |
 | **CPR** | `cpr@fenix.test` | `Cpr1234!` | Acceso especializado |

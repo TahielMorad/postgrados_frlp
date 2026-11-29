@@ -135,3 +135,55 @@ def datos_inscripcion(**override) -> dict:
     }
     datos.update(override)
     return datos
+
+
+def crear_alumno(db, catalogo, dni: str = "40111222", email: str | None = None, con_tf: bool = True):
+    """Legajo ACTIVO (Especialización) con su usuario ALUMNO y, opcionalmente, su TFI."""
+    from models.legajo import Legajo
+    from models.trabajo_final import TrabajoFinal
+
+    email = email or f"alumno{dni}@example.com"
+    legajo = Legajo(
+        cohorte_id=catalogo["cohorte"].id,
+        carrera_id="car-esp",
+        dni=dni,
+        apellido="Gómez",
+        nombre="Valeria",
+        email=email,
+        estado="ACTIVO",
+        numero_legajo=f"26-001-{dni[-3:]}",
+        token_aspirante=f"tok-{dni}",
+    )
+    db.add(legajo)
+    db.flush()
+    if con_tf:
+        db.add(TrabajoFinal(legajo_id=legajo.id, tipo="TFI", titulo="Calidad de datos académicos"))
+    usuario = Usuario(
+        email=email, password_hash=HASH, nombre="Valeria Gómez", rol="ALUMNO", legajo_id=legajo.id
+    )
+    db.add(usuario)
+    db.commit()
+    return usuario
+
+
+@pytest.fixture()
+def alumno(db, catalogo):
+    return crear_alumno(db, catalogo)
+
+
+@pytest.fixture()
+def emails_enviados(monkeypatch):
+    """Activa EMAIL_BACKEND=smtp con un SMTP falso y devuelve los emails enviados."""
+    from config import settings
+    from services import email_service
+
+    enviados: list[dict] = []
+    monkeypatch.setattr(settings, "EMAIL_BACKEND", "smtp")
+    monkeypatch.setattr(
+        email_service,
+        "_enviar_smtp",
+        lambda destinatario, asunto, cuerpo: enviados.append(
+            {"para": destinatario, "asunto": asunto, "cuerpo": cuerpo}
+        ),
+    )
+    return enviados

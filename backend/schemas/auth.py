@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 
 class LoginRequest(BaseModel):
@@ -15,6 +15,15 @@ class UsuarioResponse(BaseModel):
     email: str
     nombre: str
     rol: str
+    # Solo ALUMNO: su legajo.
+    legajoId: str | None = Field(
+        default=None, validation_alias=AliasChoices("legajoId", "legajo_id")
+    )
+    # Contraseña provisoria todavía sin cambiar: el frontend fuerza el cambio.
+    debeCambiarPassword: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("debeCambiarPassword", "debe_cambiar_password"),
+    )
 
 
 class LoginResponse(BaseModel):
@@ -26,3 +35,8 @@ class LoginResponse(BaseModel):
 
 class DocenteLinkRequest(BaseModel):
     token: str
+
+
+class CambiarPasswordRequest(BaseModel):
+    passwordActual: str = Field(min_length=1, max_length=255)
+    passwordNueva: str = Field(min_length=8, max_length=128)

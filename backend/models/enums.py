@@ -6,7 +6,7 @@ class Rol(str, Enum):
     COORDINADOR = "COORDINADOR"
     DOCENTE = "DOCENTE"
     CPR = "CPR"
-    ADMIN = "ADMIN"
+    ALUMNO = "ALUMNO"
 
 
 class EstadoLegajo(str, Enum):
@@ -79,3 +79,11 @@ class EstadoSeminario(str, Enum):
 class TipoTrabajoFinal(str, Enum):
     TFI = "TFI"
     TESIS = "TESIS"
+
+
+class EstadoEntrega(str, Enum):
+    """Estado de cada versión del trabajo final que sube el alumno."""
+
+    EN_CORRECCION = "EN_CORRECCION"
+    OBSERVADA = "OBSERVADA"
+    APROBADA = "APROBADA"

@@ -31,7 +31,13 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Notas de 1 a 10 con un decimal y estado Aprobado/Desaprobado según nota y asistencia
 - Recordatorio diario de actas a 48 hs del vencimiento
 
+### Roles
+- Se elimina el rol `ADMIN` (fuera del SRS): ya no hay superusuario y cada endpoint declara sus roles. La migración `003_rol_alumno` borra los usuarios `ADMIN` existentes. El router `/admin` pasa a `/sistema` (coordinación)
+- Nuevo rol `ALUMNO`: la cuenta se crea al aprobar el legajo y el usuario y la contraseña provisoria se envían por email junto al número de legajo; el primer ingreso obliga a cambiarla. VENCER y DAR_BAJA desactivan la cuenta. La coordinación puede reenviar las credenciales desde el detalle del legajo
+
 ### MOD-C Graduación
+- Entregas del trabajo final: el alumno sube versiones en PDF y el CPR las corrige (observada / aprobada, devolución y PDF corregido opcional). Emails al CPR por cada entrega y al alumno por cada corrección
+- Emails nuevos enviados después del commit (`email_service.enviar_tras_commit`); email de prueba y configuración SMTP visibles en Coordinación → Sistema
 - Registro de TFI/tesis y avances, solo por la CPR
 - Semáforo por tipo de carrera recalculado a diario, alerta y estado En Riesgo al pasar a rojo, verde solo manual por la coordinación
 - Panel de alertas del coordinador

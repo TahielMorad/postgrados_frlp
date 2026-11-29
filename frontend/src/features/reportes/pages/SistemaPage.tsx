@@ -8,9 +8,111 @@ import { useCarga } from "../../../shared/hooks/useCarga";
 import { formatearFechaHora } from "../../../shared/utils/formato";
 import {
   ejecutarTarea,
+  enviarEmailPrueba,
+  fetchConfiguracionEmail,
   fetchNotificaciones,
   fetchTareas,
 } from "../api/reportesApi";
+
+const ESTADOS_ENVIO: Record<string, string> = {
+  ENVIADO: "Enviado por SMTP",
+  CONSOLA:
+    "Modo consola (no se envió: solo se registró en los logs del backend)",
+  ERROR: "Falló el envío por SMTP: revisá la configuración y los logs",
+};
+
+/** Configuración de envío y email de prueba (para pasar de consola a SMTP). */
+function ConfiguracionEmails({ onEnviado }: { onEnviado: () => void }) {
+  const config = useCarga(fetchConfiguracionEmail, []);
+  const [destinatario, setDestinatario] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [resultado, setResultado] = useState<{
+    tono: "success" | "warning" | "error";
+    texto: string;
+  } | null>(null);
+
+  async function probar() {
+    setEnviando(true);
+    setResultado(null);
+    try {
+      const r = await enviarEmailPrueba(destinatario.trim());
+      setResultado({
+        tono:
+          r.estado === "ENVIADO"
+            ? "success"
+            : r.estado === "ERROR"
+              ? "error"
+              : "warning",
+        texto: `${r.destinatario}: ${ESTADOS_ENVIO[r.estado] ?? r.estado}`,
+      });
+      onEnviado();
+    } catch (err) {
+      setResultado({
+        tono: "error",
+        texto: mensajeDe(err, "No se pudo enviar el email de prueba."),
+      });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <section className="mb-10">
+      <h2 className="ui-section-title mb-4">Envío de emails</h2>
+      <div className="ui-surface p-5">
+        {config.estado.tipo === "ok" && (
+          <dl className="mb-4 grid gap-3 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="font-semibold text-neutral-500">Modo</dt>
+              <dd className="font-mono text-neutral-900">
+                {config.estado.datos.backend}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-neutral-500">Servidor SMTP</dt>
+              <dd className="font-mono text-neutral-900">
+                {config.estado.datos.servidor}
+                {config.estado.datos.tls ? " · TLS" : ""}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-neutral-500">Remitente</dt>
+              <dd className="font-mono text-neutral-900">
+                {config.estado.datos.remitente}
+              </dd>
+            </div>
+          </dl>
+        )}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-64 flex-1">
+            <label htmlFor="email-prueba" className="ui-label">
+              Enviar un email de prueba a (vacío: a tu propio correo)
+            </label>
+            <input
+              id="email-prueba"
+              type="email"
+              value={destinatario}
+              onChange={(e) => setDestinatario(e.target.value)}
+              className="ui-control"
+            />
+          </div>
+          <Button variant="secondary" loading={enviando} onClick={probar}>
+            Enviar email de prueba
+          </Button>
+        </div>
+        {resultado && (
+          <FeedbackMessage
+            tone={resultado.tono}
+            role={resultado.tono === "error" ? "alert" : "status"}
+            className="mt-4"
+          >
+            {resultado.texto}
+          </FeedbackMessage>
+        )}
+      </div>
+    </section>
+  );
+}
 
 /** Tareas programadas (corren solas cada madrugada) y registro de emails. */
 export function SistemaPage() {
@@ -79,6 +181,8 @@ export function SistemaPage() {
           </ul>
         )}
       </section>
+
+      <ConfiguracionEmails onEnviado={emails.recargar} />
 
       <section>
         <h2 className="ui-section-title mb-4">Últimos emails enviados</h2>

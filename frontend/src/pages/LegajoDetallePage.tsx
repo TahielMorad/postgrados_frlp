@@ -1,13 +1,20 @@
 import { useState, type ReactNode } from "react";
 import { useParams } from "react-router";
 import { VisorPdf } from "../features/documentos/components/VisorPdf";
-import { fetchLegajo } from "../features/legajos/api/legajosApi";
+import {
+  fetchLegajo,
+  reenviarCredencialesAlumno,
+} from "../features/legajos/api/legajosApi";
 import { BadgeEstado } from "../features/legajos/components/BadgeEstado";
 import { BadgeSemaforo } from "../features/legajos/components/BadgeSemaforo";
 import { ModalCambioEstado } from "../features/legajos/components/ModalCambioEstado";
-import type { DocumentoLegajo } from "../features/legajos/types/legajo";
+import type {
+  DocumentoLegajo,
+  LegajoDetalle,
+} from "../features/legajos/types/legajo";
 import { Button } from "../shared/components/Button";
 import { Cargando, ErrorCarga } from "../shared/components/Cargando";
+import { mensajeDe } from "../shared/api/client";
 import { FeedbackMessage } from "../shared/components/FeedbackMessage";
 import { PageHeader, PageLayout } from "../shared/components/PageLayout";
 import { useCarga } from "../shared/hooks/useCarga";
@@ -29,6 +36,80 @@ function Dato({
         {children || "—"}
       </dd>
     </div>
+  );
+}
+
+function CuentaAlumno({
+  legajoId,
+  cuenta,
+  onEnviada,
+}: {
+  legajoId: string;
+  cuenta: NonNullable<LegajoDetalle["cuentaAlumno"]> | null;
+  onEnviada: () => void;
+}) {
+  const [enviando, setEnviando] = useState(false);
+  const [resultado, setResultado] = useState<{
+    tono: "success" | "error";
+    texto: string;
+  } | null>(null);
+
+  async function reenviar() {
+    setEnviando(true);
+    setResultado(null);
+    try {
+      const { mensaje } = await reenviarCredencialesAlumno(legajoId);
+      setResultado({ tono: "success", texto: mensaje });
+      onEnviada();
+    } catch (err) {
+      setResultado({
+        tono: "error",
+        texto: mensajeDe(err, "No se pudieron enviar las credenciales."),
+      });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Seccion titulo="Cuenta de alumno">
+      <dl className="grid gap-4">
+        <Dato etiqueta="Usuario">{cuenta?.email ?? "Sin cuenta"}</Dato>
+        {cuenta && (
+          <Dato etiqueta="Estado">
+            {!cuenta.activa
+              ? "Desactivada"
+              : cuenta.debeCambiarPassword
+                ? "Con contraseña provisoria (no ingresó todavía)"
+                : "Activa"}
+          </Dato>
+        )}
+      </dl>
+      <p className="ui-help mt-3">
+        El usuario y la contraseña provisoria se envían por email al aprobar el
+        legajo. Si el alumno los perdió, generá una nueva contraseña.
+      </p>
+      <Button
+        size="sm"
+        variant="secondary"
+        className="mt-3"
+        loading={enviando}
+        onClick={reenviar}
+      >
+        {cuenta
+          ? "Reenviar credenciales por email"
+          : "Crear cuenta y enviar credenciales"}
+      </Button>
+      {resultado && (
+        <FeedbackMessage
+          tone={resultado.tono}
+          role={resultado.tono === "error" ? "alert" : "status"}
+          className="mt-3"
+        >
+          {resultado.texto}
+        </FeedbackMessage>
+      )}
+    </Seccion>
   );
 }
 
@@ -208,6 +289,14 @@ export function LegajoDetallePage() {
                 </Dato>
               </dl>
             </Seccion>
+          )}
+
+          {l.puedeEnviarCredenciales && (
+            <CuentaAlumno
+              legajoId={l.id}
+              cuenta={l.cuentaAlumno}
+              onEnviada={recargar}
+            />
           )}
 
           <Seccion titulo="Historial">

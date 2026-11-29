@@ -8,6 +8,7 @@ from models.enums import ESTADOS_CURSANDO, EstadoLegajo, Rol, TipoCarrera
 from models.legajo import Legajo
 from models.trabajo_final import TrabajoFinal
 from models.usuario import Usuario
+from routers.entregas_tf import entrega_a_dict, ultima_entrega
 from schemas.graduacion import AvanceCreate, TrabajoFinalCreate, TrabajoFinalUpdate
 from utils import hoy
 
@@ -34,6 +35,8 @@ def _a_dict(tf: TrabajoFinal) -> dict:
         "fechaUltimoAvance": tf.fecha_ultimo_avance.isoformat() if tf.fecha_ultimo_avance else None,
         "descripcionUltimoAvance": tf.descripcion_ultimo_avance,
         "actualizadoPor": tf.actualizado_por,
+        "entregas": len(tf.entregas),
+        "ultimaEntrega": entrega_a_dict(u) if (u := ultima_entrega(tf)) else None,
     }
 
 
@@ -69,7 +72,10 @@ def _aplicar(tf: TrabajoFinal, body, usuario: Usuario) -> None:
 def listar(db: Session = Depends(get_db), _: Usuario = Depends(lectura)):
     trabajos = (
         db.query(TrabajoFinal)
-        .options(joinedload(TrabajoFinal.legajo).joinedload(Legajo.carrera))
+        .options(
+            joinedload(TrabajoFinal.legajo).joinedload(Legajo.carrera),
+            joinedload(TrabajoFinal.entregas),
+        )
         .join(Legajo)
         .order_by(Legajo.apellido)
         .all()

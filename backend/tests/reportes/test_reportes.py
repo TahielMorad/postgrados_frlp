@@ -99,12 +99,12 @@ def test_actas_proximas_notifica_coordinacion(db, catalogo, docente, coordinador
 
 
 def test_ejecutar_jobs_desde_admin(client, db, catalogo, coordinador):
-    r = client.get("/api/v1/admin/jobs", headers=auth(coordinador))
+    r = client.get("/api/v1/sistema/jobs", headers=auth(coordinador))
     nombres = {j["nombre"] for j in r.json()}
     assert {"vencer_reservas", "recalcular_semaforo", "recordar_actas", "notificar_asistencia_atrasada"} <= nombres
-    r = client.post("/api/v1/admin/jobs/recalcular_semaforo/run", headers=auth(coordinador))
+    r = client.post("/api/v1/sistema/jobs/recalcular_semaforo/run", headers=auth(coordinador))
     assert r.status_code == 200 and r.json()["resultado"]["evaluados"] == 0
-    assert client.post("/api/v1/admin/jobs/no_existe/run", headers=auth(coordinador)).status_code == 404
+    assert client.post("/api/v1/sistema/jobs/no_existe/run", headers=auth(coordinador)).status_code == 404
     assert ejecutar_job("vencer_reservas", db) == {"vencidos": 0}
 
 
