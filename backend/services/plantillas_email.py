@@ -37,6 +37,23 @@ def link_borrador(token: str) -> tuple[str, str]:
     return asunto, cuerpo + FIRMA
 
 
+def link_acceso_aspirante(
+    nombre: str, numero_seguimiento: str | None, legajo_id: str, token: str
+) -> tuple[str, str]:
+    asunto = "Tu nuevo enlace de acceso a la preinscripción - Posgrado UTN FRLP"
+    seguimiento = f" (número de seguimiento {numero_seguimiento})" if numero_seguimiento else ""
+    cuerpo = (
+        f"Hola {nombre}:\n\n"
+        f"Pediste un enlace nuevo para acceder a tu preinscripción{seguimiento}. "
+        "Desde ahí podés ver el estado, adjuntar la documentación y responder las "
+        "observaciones de la coordinación:\n"
+        f"{_url(f'/inscripcion/documentos?legajo={legajo_id}&token={token}')}\n\n"
+        "El enlace anterior dejó de funcionar. Es personal: no lo compartas. "
+        "Si no lo pediste vos, usá igualmente este enlace nuevo."
+    )
+    return asunto, cuerpo + FIRMA
+
+
 def aprobacion_con_credenciales(
     nombre: str, numero_legajo: str, dias_reserva: int, email: str, password: str | None
 ) -> tuple[str, str]:

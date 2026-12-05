@@ -7,10 +7,15 @@ from database import get_db
 from deps import get_borrador_token
 from models.carrera import Carrera
 from rate_limit import limiter
-from schemas.legajo import MEDIOS_CONOCIMIENTO, BorradorRequest
+from schemas.legajo import MEDIOS_CONOCIMIENTO, BorradorRequest, RecuperarAccesoRequest
 from services import inscripcion_service
 
 router = APIRouter(prefix="/inscripciones", tags=["Inscripción pública"])
+
+MENSAJE_RECUPERAR_ACCESO = (
+    "Si los datos coinciden con una preinscripción en curso, en unos minutos vas a "
+    "recibir un email en el correo registrado con un enlace nuevo de acceso."
+)
 
 
 @router.get("/opciones")
@@ -74,3 +79,14 @@ def recuperar_borrador(
             detail="El enlace del borrador no es válido. Abrí el último enlace que te enviamos por email.",
         )
     return {"email": borrador.email, "datos": borrador.datos}
+
+
+@router.post("/recuperar-acceso", status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit(settings.RATE_LIMIT_INSCRIPCION)
+def recuperar_acceso(request: Request, body: RecuperarAccesoRequest, db: Session = Depends(get_db)):
+    """El aspirante que perdió el enlace pide uno nuevo con email + documento.
+
+    La respuesta es siempre la misma (exista o no la preinscripción) y el
+    enlace solo viaja al email registrado en el legajo."""
+    inscripcion_service.reenviar_acceso(db, body.email, body.numeroDocumento)
+    return {"mensaje": MENSAJE_RECUPERAR_ACCESO}

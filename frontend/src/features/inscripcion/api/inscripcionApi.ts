@@ -65,6 +65,17 @@ export function recuperarBorradorApi(
   return apiFetch("/inscripciones/borrador", { borradorToken: token });
 }
 
+/** Pide un enlace de acceso nuevo; la respuesta es la misma exista o no. */
+export function recuperarAccesoApi(
+  email: string,
+  numeroDocumento: string,
+): Promise<{ mensaje: string }> {
+  return apiFetch("/inscripciones/recuperar-acceso", {
+    method: "POST",
+    body: JSON.stringify({ email, numeroDocumento }),
+  });
+}
+
 export function guardarTokenBorrador(token: string | null): void {
   try {
     if (token) localStorage.setItem(CLAVE_BORRADOR, token);

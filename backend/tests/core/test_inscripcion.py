@@ -216,3 +216,90 @@ def test_pasaporte_sigue_la_misma_regla(client, db, catalogo):
     )
     assert r.status_code == 201
     assert db.query(Legajo).one().dni == "12345678"
+
+
+# ── Recuperar el enlace de acceso ──────────────────────────────────────────
+
+RECUPERAR = "/api/v1/inscripciones/recuperar-acceso"
+
+
+def _legajo_en_estado(client, db, estado: str) -> Legajo:
+    r = client.post("/api/v1/legajos", json=datos_inscripcion())
+    legajo = db.get(Legajo, r.json()["id"])
+    legajo.estado = estado
+    db.commit()
+    return legajo
+
+
+@pytest.mark.parametrize("estado", ["BORRADOR", "PENDIENTE", "EN_REVISION", "OBSERVADO", "COMPLETADO"])
+def test_recuperar_acceso_envia_enlace_nuevo_al_email_registrado(
+    client, db, catalogo, emails_enviados, estado
+):
+    legajo = _legajo_en_estado(client, db, estado)
+    token_anterior = legajo.token_aspirante
+
+    # Normalizado como en la inscripción (mayúsculas y espacios).
+    r = client.post(RECUPERAR, json={"email": " ANA@Example.com ", "numeroDocumento": " 30456789 "})
+    assert r.status_code == 202
+    assert token_anterior not in r.text
+
+    assert len(emails_enviados) == 1
+    assert emails_enviados[0]["para"] == "ana@example.com"
+    enlace = re.search(r"legajo=([\w-]+)&token=([\w-]+)", emails_enviados[0]["cuerpo"])
+    assert enlace.group(1) == legajo.id
+    token = enlace.group(2)
+    assert token != token_anterior
+    assert token not in r.text
+
+    url = f"/api/v1/legajos/{legajo.id}/seguimiento"
+    assert client.get(url, headers={"X-Legajo-Token": token}).status_code == 200
+    # El enlace anterior deja de funcionar.
+    assert client.get(url, headers={"X-Legajo-Token": token_anterior}).status_code == 403
+    # El registro del email no guarda el token.
+    registro = db.query(Notificacion).filter(Notificacion.tipo == "LINK_ACCESO").one()
+    assert token not in registro.cuerpo
+
+
+@pytest.mark.parametrize(
+    "pedido",
+    [
+        {"email": "ana@example.com", "numeroDocumento": "31111111"},
+        {"email": "otra@example.com", "numeroDocumento": "30456789"},
+        {"email": "nadie@example.com", "numeroDocumento": "29999999"},
+    ],
+)
+def test_recuperar_acceso_con_datos_incorrectos_misma_respuesta_sin_email(
+    client, db, catalogo, emails_enviados, pedido
+):
+    legajo = _legajo_en_estado(client, db, "OBSERVADO")
+    valido = client.post(RECUPERAR, json={"email": "ana@example.com", "numeroDocumento": "30456789"})
+    db.refresh(legajo)
+    token = legajo.token_aspirante
+    emails_enviados.clear()
+    db.query(Notificacion).delete()  # sin la espera entre envíos
+    db.commit()
+
+    r = client.post(RECUPERAR, json=pedido)
+    assert (r.status_code, r.json()) == (valido.status_code, valido.json())
+    assert emails_enviados == []
+    db.refresh(legajo)
+    assert legajo.token_aspirante == token
+
+
+@pytest.mark.parametrize("estado", ["RECHAZADO", "VENCIDO", "BAJA", "GRADUADO"])
+def test_recuperar_acceso_de_legajo_en_estado_final_no_envia(client, db, catalogo, emails_enviados, estado):
+    legajo = _legajo_en_estado(client, db, estado)
+    token = legajo.token_aspirante
+    r = client.post(RECUPERAR, json={"email": "ana@example.com", "numeroDocumento": "30456789"})
+    assert r.status_code == 202
+    assert emails_enviados == []
+    db.refresh(legajo)
+    assert legajo.token_aspirante == token
+
+
+def test_recuperar_acceso_no_repite_el_email_enseguida(client, db, catalogo, emails_enviados):
+    _legajo_en_estado(client, db, "PENDIENTE")
+    for _ in range(3):
+        r = client.post(RECUPERAR, json={"email": "ana@example.com", "numeroDocumento": "30456789"})
+        assert r.status_code == 202
+    assert len(emails_enviados) == 1

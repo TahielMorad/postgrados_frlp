@@ -3,6 +3,7 @@ import secrets
 from datetime import timedelta
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from config import settings
@@ -21,6 +22,7 @@ MENSAJE_DNI_DUPLICADO = "Ya existe una preinscripción con este DNI para la coho
 MENSAJE_EMAIL_DUPLICADO = "Ya existe una preinscripción con este email para la cohorte actual"
 
 TIPO_LINK_BORRADOR = "LINK_BORRADOR"
+TIPO_LINK_ACCESO = "LINK_ACCESO"
 # Mínimo entre dos emails con enlace de acceso a la misma casilla.
 MINUTOS_ENTRE_LINKS = 5
 
@@ -190,6 +192,51 @@ def obtener_borrador(db: Session, token: str | None) -> BorradorInscripcion | No
         return None
     borrador = db.query(BorradorInscripcion).filter(BorradorInscripcion.token == token).first()
     return borrador if borrador and _token_valido(borrador.token, token) else None
+
+
+# Estados en los que la preinscripción ya terminó: no se reenvía el enlace.
+ESTADOS_FINALES = (
+    EstadoLegajo.RECHAZADO.value,
+    EstadoLegajo.VENCIDO.value,
+    EstadoLegajo.BAJA.value,
+    EstadoLegajo.GRADUADO.value,
+)
+
+
+def reenviar_acceso(db: Session, email: str, numero_documento: str) -> None:
+    """Envía un enlace de acceso nuevo al email REGISTRADO del legajo vigente
+    que coincide con email + documento. No informa si existe: el router
+    responde siempre lo mismo y el token nunca sale en la respuesta.
+
+    Se genera un token nuevo (el enlace anterior deja de funcionar) y el email
+    sale después del commit, para no mandar un enlace que no quedó guardado.
+    """
+    legajos = (
+        db.query(Legajo)
+        .filter(
+            func.lower(Legajo.email) == email,
+            Legajo.dni == numero_documento,
+            Legajo.estado.notin_(ESTADOS_FINALES),
+        )
+        .all()
+    )
+    if not legajos or _link_enviado_hace_poco(db, TIPO_LINK_ACCESO, legajos[0].email):
+        return
+    for legajo in legajos:
+        legajo.token_aspirante = secrets.token_urlsafe(32)
+        datos = (legajo.nombre, legajo.numero_seguimiento, legajo.id)
+        asunto, cuerpo = plantillas_email.link_acceso_aspirante(*datos, legajo.token_aspirante)
+        _, registro = plantillas_email.link_acceso_aspirante(*datos, plantillas_email.PASSWORD_OCULTA)
+        email_service.enviar_tras_commit(
+            db,
+            legajo.email,
+            asunto,
+            cuerpo,
+            tipo=TIPO_LINK_ACCESO,
+            referencia=legajo.id,
+            cuerpo_registro=registro,
+        )
+    db.commit()
 
 
 def autorizar_aspirante(legajo: Legajo, token: str | None) -> bool:
