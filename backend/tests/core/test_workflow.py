@@ -161,3 +161,47 @@ def test_transiciones_disponibles_coordinador():
 def test_tabla_de_transiciones_del_srs(desde, hacia, rol):
     t = legajo_workflow.buscar_transicion(desde, hacia)
     assert t is not None and t.rol == rol
+
+
+def _orden_de_eventos(monkeypatch, db):
+    """Registra el orden SMTP / commit para verificar cuándo sale el email."""
+    from sqlalchemy import event
+
+    from services import email_service
+
+    orden: list[str] = []
+    monkeypatch.setattr(
+        email_service, "_despachar", lambda *args: orden.append("SMTP") or "ENVIADO"
+    )
+    event.listen(db, "before_commit", lambda s: orden.append("BEFORE_COMMIT"))
+    return orden
+
+
+def test_observar_envia_el_email_despues_del_commit(client, db, catalogo, coordinador, monkeypatch):
+    legajo = nuevo_legajo(db, catalogo)
+    orden = _orden_de_eventos(monkeypatch, db)
+    assert patch_estado(client, coordinador, legajo, "OBSERVADO", "Falta el título").status_code == 200
+    assert orden == ["BEFORE_COMMIT", "SMTP"]
+
+
+def test_enviar_envia_el_email_despues_del_commit(client, db, catalogo, monkeypatch):
+    from services import documentos_service
+
+    legajo = nuevo_legajo(db, catalogo, estado="BORRADOR")
+    monkeypatch.setattr(documentos_service, "documentos_faltantes", lambda _l: [])
+    monkeypatch.setattr(legajo_workflow, "documentos_faltantes", lambda _l: [])
+    orden = _orden_de_eventos(monkeypatch, db)
+    legajo_workflow.aplicar_transicion(db, legajo, "PENDIENTE", "ASPIRANTE", None)
+    assert orden == []
+    db.commit()
+    assert orden == ["BEFORE_COMMIT", "SMTP"]
+    assert db.query(Notificacion).filter(Notificacion.tipo == "CONFIRMACION_INSCRIPCION").count() == 1
+
+
+def test_transicion_fallida_no_envia_emails(db, catalogo, emails_enviados):
+    legajo = nuevo_legajo(db, catalogo, estado="BORRADOR")
+    with pytest.raises(Exception):
+        legajo_workflow.aplicar_transicion(db, legajo, "PENDIENTE", "ASPIRANTE", None)  # faltan documentos
+    db.rollback()
+    assert emails_enviados == []
+    assert db.query(Notificacion).count() == 0

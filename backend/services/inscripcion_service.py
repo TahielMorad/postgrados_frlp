@@ -63,7 +63,7 @@ def crear_preinscripcion(db: Session, data: LegajoCreate) -> Legajo:
         if existente.estado == EstadoLegajo.BORRADOR.value and existente.email == data.emailPrincipal:
             # El aspirante ya empezó y no envió: le reenviamos el link por email
             # (no lo devolvemos en la respuesta para no exponer el token).
-            email_service.enviar_email(
+            email_service.enviar_tras_commit(
                 db,
                 existente.email,
                 "Continuá tu preinscripción - Posgrado UTN FRLP",
