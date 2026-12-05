@@ -7,6 +7,7 @@ GET /api/v1/documentos/{id}/download con validación de permisos:
 """
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -63,20 +64,30 @@ def subir_documento(
         )
 
     resultado = guardar_archivo_pdf(legajo_id, file)
-    documento = (
-        db.query(Documento)
-        .filter(Documento.legajo_id == legajo_id, Documento.tipo == tipo.value)
-        .first()
-    )
-    anterior_path = documento.path_storage if documento else None
-    if not documento:
-        documento = Documento(id=resultado["id"], legajo_id=legajo_id, tipo=tipo.value)
-        db.add(documento)
-    documento.path_storage = resultado["path_storage"]
-    documento.nombre_original = resultado["nombre_original"]
-    documento.checksum_sha256 = resultado["checksum_sha256"]
-    documento.tamanio_bytes = resultado["tamanio_bytes"]
-    db.commit()
+    try:
+        documento = (
+            db.query(Documento)
+            .filter(Documento.legajo_id == legajo_id, Documento.tipo == tipo.value)
+            .first()
+        )
+        anterior_path = documento.path_storage if documento else None
+        if not documento:
+            documento = Documento(id=resultado["id"], legajo_id=legajo_id, tipo=tipo.value)
+            db.add(documento)
+        documento.path_storage = resultado["path_storage"]
+        documento.nombre_original = resultado["nombre_original"]
+        documento.checksum_sha256 = resultado["checksum_sha256"]
+        documento.tamanio_bytes = resultado["tamanio_bytes"]
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        eliminar_archivo(resultado["path_storage"])
+        if isinstance(exc, IntegrityError):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Ya se está subiendo otro documento de este tipo. Reintentá en unos segundos.",
+            ) from exc
+        raise
     db.refresh(documento)
     if anterior_path:
         eliminar_archivo(anterior_path)
