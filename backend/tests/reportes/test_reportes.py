@@ -135,3 +135,14 @@ def test_actas_a_48hs_exactas_avisa_al_docente_pero_no_a_coordinacion(db, catalo
     _seminario_con_nota_pendiente(db, docente, actas_en=2)
     assert notificar_actas_a_coordinacion(db) == {"actasProximas": 0}
     assert recordar_actas(db) == {"recordatorios": 1}
+
+
+def test_cors_expone_content_disposition(client, coordinador):
+    from config import settings
+
+    origen = settings.cors_origins_list[0]
+    r = client.get(
+        "/api/v1/reportes/legajos.xlsx", headers={**auth(coordinador), "Origin": origen}
+    )
+    assert r.status_code == 200
+    assert "content-disposition" in r.headers["access-control-expose-headers"].lower()
