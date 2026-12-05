@@ -132,3 +132,25 @@ def test_login_y_me(client, coordinador):
     assert me.json()["rol"] == "COORDINADOR"
     assert client.post("/api/v1/auth/login", json={"email": coordinador.email, "password": "mal"}).status_code == 401
     assert client.get("/api/v1/auth/me", headers={"Authorization": "Bearer basura"}).status_code == 401
+
+
+def test_exportacion_excel_escapa_formulas(client, db, catalogo, coordinador):
+    maliciosos = ['=HYPERLINK("http://x","y")', "+1+1", "-2+3", "@SUM(A1)"]
+    for i, apellido in enumerate(maliciosos):
+        db.add(
+            Legajo(
+                cohorte_id=catalogo["cohorte"].id, carrera_id="car-esp", dni=f"3000000{i}",
+                apellido=apellido, nombre="Ana", email=f"m{i}@example.com", estado="PENDIENTE",
+            )
+        )
+    db.commit()
+    poblar(db, catalogo)
+    r = client.get("/api/v1/reportes/legajos.xlsx", headers=auth(coordinador))
+    assert r.status_code == 200
+    libro = load_workbook(BytesIO(r.content))
+    for hoja in libro.worksheets:
+        assert all(c.data_type != "f" for fila in hoja.iter_rows() for c in fila)
+    nombres = [fila[1].value for fila in libro["Legajos"].iter_rows(min_row=2)]
+    for malicioso in maliciosos:
+        assert any(n.startswith("'" + malicioso) for n in nombres)
+    assert any(n.startswith("Pérez") for n in nombres)
