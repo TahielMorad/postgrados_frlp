@@ -8,8 +8,8 @@
 
 | Archivo | Qué es |
 |---------|--------|
-| `Manual_de_Usuario_Sistema_Posgrados.pdf` | El manual (A4, 24 páginas) |
-| `Preguntas_Frecuentes_Sistema_Posgrados.pdf` | Las preguntas frecuentes (A4, 11 páginas) |
+| `Manual_de_Usuario_Sistema_Posgrados.pdf` | El manual (A4, 28 páginas) |
+| `Preguntas_Frecuentes_Sistema_Posgrados.pdf` | Las preguntas frecuentes (A4, 12 páginas) |
 | `fuente/manual.html` | Texto del manual: editar acá y regenerar el PDF |
 | `fuente/capturas/` | Capturas de pantalla usadas en el manual |
 | `fuente/generar_capturas.py` | Vuelve a sacar las capturas desde la app local (Playwright) |
