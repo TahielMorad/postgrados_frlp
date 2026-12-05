@@ -145,8 +145,8 @@
       "pregunta": "¿Puedo completar el formulario en varias veces?",
       "pasos": true,
       "respuesta": [
-        "Escribí tu correo principal y presioná **Guardar borrador**. Los datos quedan guardados en el sistema.",
-        "Para seguir, desde cualquier dispositivo, entrá a Inscripción, escribí el mismo correo y presioná **Recuperar borrador de este correo**.",
+        "Escribí tu correo principal y presioná **Guardar borrador**. Los datos quedan guardados y te enviamos un email con un enlace.",
+        "Para seguir, desde cualquier dispositivo, abrí el enlace de ese email. Escribir el correo no alcanza para recuperar el borrador.",
         "Importante: el borrador se guarda solo cuando presionás el botón."
       ],
       "ver": "/inscripcion"
@@ -169,7 +169,7 @@
       "pregunta": "Perdí el link o el número de seguimiento",
       "respuesta": [
         "Buscá el email de confirmación que te enviamos al enviar la preinscripción: ahí están el número de seguimiento y el link.",
-        "Si no lo encontrás, completá de nuevo el formulario con el **mismo DNI y email**. Si tu preinscripción todavía no fue enviada, te reenviamos el link automáticamente. Si ya la enviaste, escribile a la coordinación."
+        "Si no lo encontrás, en **Inscripción** presioná **Pedí un enlace nuevo**, escribí tu **correo principal** y tu **número de documento** y presioná **Enviarme un enlace nuevo**. Te llega un enlace nuevo al correo registrado y el anterior deja de funcionar. No se envía si tu preinscripción está cerrada (rechazada, vencida o dada de baja): en ese caso, escribile a la coordinación."
       ]
     },
     {

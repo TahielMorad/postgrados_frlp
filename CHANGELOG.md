@@ -7,6 +7,8 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
 ### Transversal
 - Migración `002_esquema_completo` con el esquema de todos los módulos (y los índices que faltaban en la 001)
 - Autorización por rol en el backend (`deps.require_roles`); bcrypt con cost 12 explícito
@@ -19,7 +21,7 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Core
 - Formulario de inscripción validado también en el backend: DNI y email únicos por cohorte, hasta 2 carreras, solo con inscripción abierta
-- Borrador del formulario guardado en el servidor y recuperable por email desde cualquier dispositivo
+- Borrador del formulario guardado en el servidor y recuperable desde cualquier dispositivo con el enlace que se envía por email (no alcanza con escribir el correo)
 - Documentos: subida inmediata, vista previa, reemplazo, descarga solo para el aspirante dueño o la coordinación, envío bloqueado si faltan obligatorios
 - Workflow de estados con la tabla exacta del SRS, validación del rol de cada transición, número de legajo `AA-CCC-SSS` secuencial y emails en cada paso
 - Vencimiento automático de reservas a los 30 días y graduación automática
@@ -47,7 +49,16 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Excel generado en el backend con encabezados en negrita, ancho ajustado, autofiltro y hoja de metadatos
 - Avisos automáticos por asistencia sin cargar hace más de 2 semanas y actas a menos de 48 hs
 
-### Fixed
+### Correcciones
+- El Excel de reportes escapa los valores que empiezan con `=`, `+`, `-`, `@`, tabulación o retorno de carro, para que no se ejecuten como fórmulas al abrirlo
+- Subida de documentos: si falla la transacción se borra el PDF guardado, y las subidas concurrentes del mismo tipo responden 409 en vez de error
+- El header `Content-Disposition` queda expuesto por CORS, así las descargas conservan su nombre cuando el frontend corre en otro origen
+- Los emails del workflow (envío, observación, rechazo, matrícula, graduación, vencimiento, alertas y reportes) salen después del commit
+- El DNI acepta solo dígitos ASCII (`0-9`) y se guarda sin ceros a la izquierda, así la unicidad por cohorte no se esquiva
+- El número de cohorte es único por año (restricción `(anio, numero)`, asignación automática y 409 si ya se usa); la migración `004` renumera los duplicados existentes
+- El borrador del formulario ya no se puede leer ni pisar solo con el correo: requiere el enlace enviado por email
+- Un aspirante que perdió el enlace de su preinscripción puede pedir uno nuevo con correo y documento; el anterior deja de funcionar y no se envía a legajos cerrados
+- Manual de usuario con un capítulo de instalación y puesta en marcha, y la recuperación del enlace de acceso en la sección de aspirantes
 - El login real nunca funcionaba con los usuarios semilla `@fenix.test` (el validador de email rechaza `.test`); el mock del frontend lo ocultaba
 
 ## [v0.1.0] - 2026-10-27
