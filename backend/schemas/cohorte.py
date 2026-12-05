@@ -18,7 +18,8 @@ class CohorteResponse(BaseModel):
 class CohorteCreate(BaseModel):
     anio: int = Field(ge=2000, le=2100)
     nombre: str = Field(min_length=3, max_length=50)
-    numero: int = Field(default=1, ge=1, le=999)
+    # Número de cohorte dentro del año; si no se informa se asigna el siguiente.
+    numero: Optional[int] = Field(default=None, ge=1, le=999)
     fecha_inicio: Optional[date] = None
 
 

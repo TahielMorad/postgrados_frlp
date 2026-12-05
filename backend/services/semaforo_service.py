@@ -152,8 +152,9 @@ def _notificar_rojo(db: Session, legajo: Legajo) -> None:
         "semáforo ROJO. Revisalo en el panel de alertas.",
         tipo="SEMAFORO_ROJO",
         referencia=legajo.id,
+        tras_commit=True,
     )
-    email_service.enviar_email(
+    email_service.enviar_tras_commit(
         db,
         legajo.email,
         "Seguimiento académico - Posgrado UTN FRLP",

@@ -14,7 +14,8 @@ MEDIOS_CONOCIMIENTO = [
     "Otro",
 ]
 
-_RE_DOCUMENTO = re.compile(r"^\d{7,8}$")
+# Solo dígitos ASCII: \d aceptaría también dígitos Unicode (ancho completo, árabes).
+_RE_DOCUMENTO = re.compile(r"[0-9]{7,8}")
 _RE_TELEFONO = re.compile(r"^\+?[\d\s()-]{8,20}$")
 
 
@@ -68,8 +69,13 @@ class LegajoCreate(BaseModel):
     @classmethod
     def _documento(cls, v: str) -> str:
         v = (v or "").strip()
-        if not _RE_DOCUMENTO.match(v):
+        if not _RE_DOCUMENTO.fullmatch(v):
             raise ValueError("El documento debe tener 7 u 8 dígitos, sin puntos")
+        # Sin ceros a la izquierda: 01222333 y 1222333 son el mismo documento.
+        # Tras normalizar también deben quedar 7 u 8 dígitos.
+        v = v.lstrip("0")
+        if not _RE_DOCUMENTO.fullmatch(v):
+            raise ValueError("El documento debe tener 7 u 8 dígitos, sin puntos ni ceros a la izquierda")
         return v
 
     @field_validator("telefonoMovil")

@@ -154,3 +154,39 @@ def test_exportacion_excel_escapa_formulas(client, db, catalogo, coordinador):
     for malicioso in maliciosos:
         assert any(n.startswith("'" + malicioso) for n in nombres)
     assert any(n.startswith("Pérez") for n in nombres)
+
+
+def test_cohorte_sin_numero_recibe_el_siguiente_del_anio(client, db, catalogo, coordinador):
+    h = auth(coordinador)
+    r = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Cohorte 2026 B"}, headers=h)
+    assert r.status_code == 201, r.text
+    assert r.json()["numero"] == 2
+    r = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Cohorte 2026 C"}, headers=h)
+    assert r.json()["numero"] == 3
+    r = client.post("/api/v1/cohortes", json={"anio": 2030, "nombre": "Cohorte 2030"}, headers=h)
+    assert r.json()["numero"] == 1
+
+
+def test_cohorte_con_numero_repetido_da_409(client, db, catalogo, coordinador):
+    h = auth(coordinador)
+    r = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Otra", "numero": 1}, headers=h)
+    assert r.status_code == 409
+    r = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Otra", "numero": 5}, headers=h)
+    assert r.status_code == 201 and r.json()["numero"] == 5
+    r = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Sin numero"}, headers=h)
+    assert r.json()["numero"] == 6
+
+
+def test_legajos_aprobados_en_dos_cohortes_del_mismo_anio_tienen_prefijos_distintos(
+    client, db, catalogo, coordinador
+):
+    from tests.core.test_workflow import nuevo_legajo, patch_estado
+
+    h = auth(coordinador)
+    segunda = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Cohorte 2026 B"}, headers=h).json()
+    a = nuevo_legajo(db, catalogo, dni="30000001")
+    b = nuevo_legajo(db, catalogo, dni="30000002")
+    b.cohorte_id = segunda["id"]
+    db.commit()
+    assert patch_estado(client, coordinador, a, "COMPLETADO").json()["numeroLegajo"] == "26-001-001"
+    assert patch_estado(client, coordinador, b, "COMPLETADO").json()["numeroLegajo"] == "26-002-001"

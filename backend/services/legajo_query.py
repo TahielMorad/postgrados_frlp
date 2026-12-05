@@ -29,9 +29,10 @@ def construir_query(db: Session, f: FiltrosLegajo) -> Query:
     )
     if f.busqueda and f.busqueda.strip():
         termino = f.busqueda.strip()
-        if termino.isdigit():
-            # Búsqueda por DNI exacta: usa el índice (NFR-P03 < 2 seg).
-            query = query.filter(Legajo.dni == termino)
+        if termino.isascii() and termino.isdigit():
+            # Búsqueda por DNI exacta: usa el índice (NFR-P03 < 2 seg). Se prueba
+            # también sin ceros a la izquierda, que es como se guarda el DNI.
+            query = query.filter(Legajo.dni.in_({termino, termino.lstrip("0")}))
         else:
             patron = f"%{termino}%"
             query = query.filter(
