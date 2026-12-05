@@ -19,6 +19,18 @@ _RE_DOCUMENTO = re.compile(r"[0-9]{7,8}")
 _RE_TELEFONO = re.compile(r"^\+?[\d\s()-]{8,20}$")
 
 
+def _numero_documento(valor: str | None) -> str:
+    valor = (valor or "").strip()
+    if not _RE_DOCUMENTO.fullmatch(valor):
+        raise ValueError("El documento debe tener 7 u 8 dígitos, sin puntos")
+    # Sin ceros a la izquierda: 01222333 y 1222333 son el mismo documento.
+    # Tras normalizar también deben quedar 7 u 8 dígitos.
+    valor = valor.lstrip("0")
+    if not _RE_DOCUMENTO.fullmatch(valor):
+        raise ValueError("El documento debe tener 7 u 8 dígitos, sin puntos ni ceros a la izquierda")
+    return valor
+
+
 def _texto(valor: str | None, minimo: int, mensaje: str) -> str:
     valor = (valor or "").strip()
     if len(valor) < minimo:
@@ -68,15 +80,7 @@ class LegajoCreate(BaseModel):
     @field_validator("numeroDocumento")
     @classmethod
     def _documento(cls, v: str) -> str:
-        v = (v or "").strip()
-        if not _RE_DOCUMENTO.fullmatch(v):
-            raise ValueError("El documento debe tener 7 u 8 dígitos, sin puntos")
-        # Sin ceros a la izquierda: 01222333 y 1222333 son el mismo documento.
-        # Tras normalizar también deben quedar 7 u 8 dígitos.
-        v = v.lstrip("0")
-        if not _RE_DOCUMENTO.fullmatch(v):
-            raise ValueError("El documento debe tener 7 u 8 dígitos, sin puntos ni ceros a la izquierda")
-        return v
+        return _numero_documento(v)
 
     @field_validator("telefonoMovil")
     @classmethod
@@ -200,6 +204,25 @@ class LegajoPagina(BaseModel):
     total: int
     pagina: int
     tamanio: int
+
+
+class RecuperarAccesoRequest(BaseModel):
+    """Pedido de un enlace nuevo de acceso a la preinscripción.
+
+    Se normaliza igual que en el formulario de inscripción."""
+
+    email: EmailStr
+    numeroDocumento: str
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        return v.strip().lower()
+
+    @field_validator("numeroDocumento")
+    @classmethod
+    def _documento(cls, v: str) -> str:
+        return _numero_documento(v)
 
 
 class BorradorRequest(BaseModel):

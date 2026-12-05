@@ -113,7 +113,7 @@ def test_rate_limit_formulario_publico(client, catalogo):
     limiter.reset()
     try:
         codigos = [
-            client.get("/api/v1/inscripciones/borrador", params={"email": "x@example.com"}).status_code
+            client.get("/api/v1/inscripciones/borrador").status_code
             for _ in range(11)
         ]
     finally:

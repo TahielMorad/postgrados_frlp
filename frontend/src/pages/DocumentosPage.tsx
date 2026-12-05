@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { DocumentUploadForm } from "../features/documentos/components/DocumentUploadForm";
 import {
   guardarInscripcionEnCurso,
   leerInscripcionEnCurso,
 } from "../features/inscripcion/api/inscripcionApi";
+import { RecuperarAccesoForm } from "../features/inscripcion/components/RecuperarAccesoForm";
 import { ButtonLink } from "../shared/components/Button";
 import { FeedbackMessage } from "../shared/components/FeedbackMessage";
 import { PageHeader, PageLayout } from "../shared/components/PageLayout";
@@ -20,6 +22,7 @@ export function DocumentosPage() {
       : null;
   if (desdeLink) guardarInscripcionEnCurso(desdeLink);
   const inscripcion = desdeLink ?? leerInscripcionEnCurso();
+  const [verRecuperar, setVerRecuperar] = useState(false);
 
   return (
     <PageLayout width="content">
@@ -46,6 +49,22 @@ export function DocumentosPage() {
           </div>
         )}
       </div>
+
+      {inscripcion && !verRecuperar ? (
+        <p className="mt-4 text-center text-sm">
+          <button
+            type="button"
+            onClick={() => setVerRecuperar(true)}
+            className="ui-text-link"
+          >
+            ¿El enlace no funciona o es de otra inscripción? Pedí uno nuevo
+          </button>
+        </p>
+      ) : (
+        <div className="ui-form-card mt-6">
+          <RecuperarAccesoForm />
+        </div>
+      )}
     </PageLayout>
   );
 }

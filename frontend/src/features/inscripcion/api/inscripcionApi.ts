@@ -1,4 +1,4 @@
-import { apiFetch, queryString } from "../../../shared/api/client";
+import { apiFetch } from "../../../shared/api/client";
 import type { Carrera } from "../../../shared/api/types";
 import type { InscripcionFormData } from "../schemas/inscripcionSchema";
 
@@ -22,6 +22,7 @@ export interface InscripcionEnCurso {
 }
 
 const CLAVE_INSCRIPCION = "inscripcion_actual";
+const CLAVE_BORRADOR = "borrador_token";
 
 export function fetchOpciones(
   signal?: AbortSignal,
@@ -38,20 +39,58 @@ export function crearPreinscripcion(
   });
 }
 
+export interface BorradorGuardado {
+  mensaje: string;
+  /** false: no se usó un enlace válido y el enlace se envió por email. */
+  actualizado: boolean;
+}
+
+/** Sin token, el backend no pisa borradores: envía el enlace al correo. */
 export function guardarBorradorApi(
   email: string,
   datos: Partial<InscripcionFormData>,
-): Promise<{ mensaje: string }> {
-  return apiFetch("/inscripciones/borrador", {
+  token: string | null,
+): Promise<BorradorGuardado> {
+  return apiFetch<BorradorGuardado>("/inscripciones/borrador", {
     method: "PUT",
     body: JSON.stringify({ email, datos }),
+    borradorToken: token,
   });
 }
 
+/** El borrador solo se recupera con el token del enlace que llegó por email. */
 export function recuperarBorradorApi(
-  email: string,
+  token: string,
 ): Promise<{ email: string; datos: Partial<InscripcionFormData> }> {
-  return apiFetch(`/inscripciones/borrador${queryString({ email })}`);
+  return apiFetch("/inscripciones/borrador", { borradorToken: token });
+}
+
+/** Pide un enlace de acceso nuevo; la respuesta es la misma exista o no. */
+export function recuperarAccesoApi(
+  email: string,
+  numeroDocumento: string,
+): Promise<{ mensaje: string }> {
+  return apiFetch("/inscripciones/recuperar-acceso", {
+    method: "POST",
+    body: JSON.stringify({ email, numeroDocumento }),
+  });
+}
+
+export function guardarTokenBorrador(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(CLAVE_BORRADOR, token);
+    else localStorage.removeItem(CLAVE_BORRADOR);
+  } catch {
+    // Sin storage: el aspirante vuelve a abrir el enlace del email.
+  }
+}
+
+export function leerTokenBorrador(): string | null {
+  try {
+    return localStorage.getItem(CLAVE_BORRADOR);
+  } catch {
+    return null;
+  }
 }
 
 /** El id + token del legajo en curso se guardan para continuar la carga. */
