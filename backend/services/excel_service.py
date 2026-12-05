@@ -18,6 +18,22 @@ ANCHO_MINIMO = 8
 ANCHO_MAXIMO = 60
 _FUENTE_HEADER = Font(bold=True, color="FFFFFF")
 _RELLENO_HEADER = PatternFill("solid", fgColor="1E3A8A")
+_PREFIJOS_FORMULA = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _sanear(valor: Any) -> Any:
+    """Neutraliza textos que Excel interpretaría como fórmula (CSV/formula injection)."""
+    if isinstance(valor, str) and valor.startswith(_PREFIJOS_FORMULA):
+        return "'" + valor
+    return valor
+
+
+def _agregar_fila(hoja, valores: Iterable[Any]) -> None:
+    """Agrega una fila con los textos saneados y siempre como texto, nunca fórmula."""
+    hoja.append([_sanear(v) for v in valores])
+    for celda in hoja[hoja.max_row]:
+        if isinstance(celda.value, str):
+            celda.data_type = "s"
 
 
 def generar_excel(
@@ -31,7 +47,7 @@ def generar_excel(
     hoja = libro.active
     hoja.title = titulo_hoja[:31]
 
-    hoja.append(encabezados)
+    _agregar_fila(hoja, encabezados)
     for celda in hoja[1]:
         celda.font = _FUENTE_HEADER
         celda.fill = _RELLENO_HEADER
@@ -41,7 +57,7 @@ def generar_excel(
     cantidad = 0
     for fila in filas:
         valores = list(fila)
-        hoja.append(valores)
+        _agregar_fila(hoja, valores)
         cantidad += 1
         for i, valor in enumerate(valores):
             largo = len(str(valor)) if valor is not None else 0
@@ -56,17 +72,17 @@ def generar_excel(
     hoja.freeze_panes = "A2"
 
     meta = libro.create_sheet("Metadatos")
-    meta.append(["Campo", "Valor"])
+    _agregar_fila(meta, ["Campo", "Valor"])
     for celda in meta[1]:
         celda.font = Font(bold=True)
-    meta.append(["Fecha de generación", ahora().strftime("%Y-%m-%d %H:%M:%S UTC")])
-    meta.append(["Generado por", generado_por or "-"])
-    meta.append(["Cantidad de registros", cantidad])
+    _agregar_fila(meta, ["Fecha de generación", ahora().strftime("%Y-%m-%d %H:%M:%S UTC")])
+    _agregar_fila(meta, ["Generado por", generado_por or "-"])
+    _agregar_fila(meta, ["Cantidad de registros", cantidad])
     if filtros:
         for clave, valor in filtros.items():
-            meta.append([f"Filtro: {clave}", valor])
+            _agregar_fila(meta, [f"Filtro: {clave}", valor])
     else:
-        meta.append(["Filtros aplicados", "Ninguno"])
+        _agregar_fila(meta, ["Filtros aplicados", "Ninguno"])
     meta.column_dimensions["A"].width = 28
     meta.column_dimensions["B"].width = 50
 

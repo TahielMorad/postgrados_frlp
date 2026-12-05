@@ -2,6 +2,8 @@
 import hashlib
 import os
 
+import pytest
+
 from models.documento import Documento
 from tests.conftest import PDF_MINIMO, auth, datos_inscripcion
 
@@ -129,3 +131,47 @@ def test_docente_no_puede_descargar_documentos(client, catalogo, docente):
     doc = subir(client, legajo, "tituloGrado").json()
     r = client.get(f"/api/v1/documentos/{doc['id']}/download", headers=auth(docente))
     assert r.status_code == 403
+
+
+def _archivos_del_legajo(legajo):
+    from services.file_storage_service import _raiz_storage
+
+    carpeta = os.path.join(_raiz_storage(), legajo["id"])
+    return set(os.listdir(carpeta)) if os.path.isdir(carpeta) else set()
+
+
+def test_commit_fallido_borra_archivo_nuevo_y_conserva_el_anterior(client, db, catalogo, monkeypatch):
+    legajo = crear_legajo(client)
+    r = subir(client, legajo, "tituloGrado")
+    assert r.status_code == 201
+    antes = _archivos_del_legajo(legajo)
+    checksum = db.get(Documento, r.json()["id"]).checksum_sha256
+
+    def fallar():
+        raise RuntimeError("commit roto")
+
+    monkeypatch.setattr(db, "commit", fallar)
+    nuevo = PDF_MINIMO + b"distinto"
+    with pytest.raises(RuntimeError):
+        subir(client, legajo, "tituloGrado", contenido=nuevo)
+    monkeypatch.undo()
+    assert _archivos_del_legajo(legajo) == antes
+    db.expire_all()
+    assert db.get(Documento, r.json()["id"]).checksum_sha256 == checksum
+
+
+def test_integrity_error_responde_409_sin_huerfano(client, db, catalogo, monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    legajo = crear_legajo(client)
+
+    def chocar():
+        raise IntegrityError("INSERT", {}, Exception("uq_documentos_legajo_tipo"))
+
+    monkeypatch.setattr(db, "commit", chocar)
+    r = subir(client, legajo, "tituloGrado")
+    monkeypatch.undo()
+    assert r.status_code == 409
+    assert "otro documento" in r.json()["detail"]
+    assert _archivos_del_legajo(legajo) == set()
+    assert db.query(Documento).count() == 0

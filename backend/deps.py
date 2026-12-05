@@ -6,6 +6,8 @@
   contraseña provisoria hasta que la cambie.
 - get_legajo_token: token secreto del aspirante (header X-Legajo-Token),
   usado solo por los endpoints del formulario público de inscripción.
+- get_borrador_token: token del enlace de un borrador del formulario
+  (header X-Borrador-Token).
 """
 from typing import Callable
 
@@ -102,3 +104,9 @@ def get_legajo_token(
     x_legajo_token: str | None = Header(default=None, alias="X-Legajo-Token"),
 ) -> str | None:
     return x_legajo_token
+
+
+def get_borrador_token(
+    x_borrador_token: str | None = Header(default=None, alias="X-Borrador-Token"),
+) -> str | None:
+    return x_borrador_token

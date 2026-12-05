@@ -56,10 +56,15 @@ def notificar_asistencia_atrasada(db: Session) -> dict:
             f"{DIAS_SIN_ASISTENCIA // 7} semanas."
         )
         email_service.notificar_coordinadores(
-            db, f"Asistencia sin cargar: {s.nombre}", cuerpo, "ASISTENCIA_ATRASADA", referencia
+            db,
+            f"Asistencia sin cargar: {s.nombre}",
+            cuerpo,
+            "ASISTENCIA_ATRASADA",
+            referencia,
+            tras_commit=True,
         )
         if s.docente:
-            email_service.enviar_email(
+            email_service.enviar_tras_commit(
                 db,
                 s.docente.email,
                 f"Asistencia pendiente en {s.nombre}",
@@ -86,6 +91,7 @@ def notificar_actas_a_coordinacion(db: Session) -> dict:
             f"de actas es {s.fecha_limite_actas.strftime('%d/%m/%Y')}.",
             "ACTAS_PROXIMAS",
             referencia,
+            tras_commit=True,
         )
         enviados += 1
     return {"actasProximas": enviados}

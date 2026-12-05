@@ -121,7 +121,10 @@ def _nombre(legajo: Legajo) -> str:
 
 
 def _efectos(db: Session, legajo: Legajo, t: Transicion, comentario: str | None) -> None:
-    """Efectos secundarios de cada transición (numeración, fechas, emails)."""
+    """Efectos secundarios de cada transición (numeración, fechas, emails).
+
+    Los emails se envían recién tras el commit: si la transición falla no sale
+    ninguno y el SMTP no se espera con la transacción abierta."""
     accion = t.accion
     if accion in ("ENVIAR", "CORREGIR"):
         faltantes = documentos_faltantes(legajo)
@@ -141,7 +144,7 @@ def _efectos(db: Session, legajo: Legajo, t: Transicion, comentario: str | None)
             if accion == "ENVIAR"
             else "Recibimos la corrección de tu preinscripción"
         )
-        email_service.enviar_email(
+        email_service.enviar_tras_commit(
             db,
             legajo.email,
             f"{asunto} - Posgrado UTN FRLP",
@@ -152,7 +155,7 @@ def _efectos(db: Session, legajo: Legajo, t: Transicion, comentario: str | None)
             referencia=legajo.id,
         )
     elif accion == "OBSERVAR":
-        email_service.enviar_email(
+        email_service.enviar_tras_commit(
             db,
             legajo.email,
             "Tu preinscripción tiene observaciones - Posgrado UTN FRLP",
@@ -185,7 +188,7 @@ def _efectos(db: Session, legajo: Legajo, t: Transicion, comentario: str | None)
         )
     elif accion == "RECHAZAR":
         motivo = f"\n\nMotivo: {comentario}" if comentario else ""
-        email_service.enviar_email(
+        email_service.enviar_tras_commit(
             db,
             legajo.email,
             "Resultado de tu preinscripción - Posgrado UTN FRLP",
@@ -197,7 +200,7 @@ def _efectos(db: Session, legajo: Legajo, t: Transicion, comentario: str | None)
     elif accion == "MATRICULAR":
         inicio_cohorte = legajo.cohorte.fecha_inicio if legajo.cohorte else None
         legajo.fecha_inicio_cursada = legajo.fecha_inicio_cursada or inicio_cohorte or hoy()
-        email_service.enviar_email(
+        email_service.enviar_tras_commit(
             db,
             legajo.email,
             "Ya sos estudiante del posgrado - UTN FRLP",
@@ -215,10 +218,11 @@ def _efectos(db: Session, legajo: Legajo, t: Transicion, comentario: str | None)
             f"'Vencido': superó los {DIAS_RESERVA_VACANTE} días en 'Completado' sin matricularse.",
             tipo="VENCIMIENTO_RESERVA",
             referencia=legajo.id,
+            tras_commit=True,
         )
     elif accion == "GRADUAR":
         legajo.fecha_graduacion = hoy()
-        email_service.enviar_email(
+        email_service.enviar_tras_commit(
             db,
             legajo.email,
             "¡Felicitaciones por tu graduación! - Posgrado UTN FRLP",

@@ -1,7 +1,9 @@
 """Alta de preinscripciones y borradores del formulario público (RF-CORE-001)."""
 import secrets
+from datetime import timedelta
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from config import settings
@@ -10,12 +12,19 @@ from models.carrera import Carrera
 from models.cohorte import Cohorte
 from models.enums import EstadoLegajo
 from models.legajo import Legajo
+from models.notificacion import Notificacion
 from schemas.legajo import LegajoCreate
-from services import email_service
+from services import email_service, plantillas_email
 from services.legajo_workflow import generar_numero_seguimiento
+from utils import ahora
 
 MENSAJE_DNI_DUPLICADO = "Ya existe una preinscripción con este DNI para la cohorte actual"
 MENSAJE_EMAIL_DUPLICADO = "Ya existe una preinscripción con este email para la cohorte actual"
+
+TIPO_LINK_BORRADOR = "LINK_BORRADOR"
+TIPO_LINK_ACCESO = "LINK_ACCESO"
+# Mínimo entre dos emails con enlace de acceso a la misma casilla.
+MINUTOS_ENTRE_LINKS = 5
 
 
 def cohorte_con_inscripcion_abierta(db: Session) -> Cohorte:
@@ -63,7 +72,7 @@ def crear_preinscripcion(db: Session, data: LegajoCreate) -> Legajo:
         if existente.estado == EstadoLegajo.BORRADOR.value and existente.email == data.emailPrincipal:
             # El aspirante ya empezó y no envió: le reenviamos el link por email
             # (no lo devolvemos en la respuesta para no exponer el token).
-            email_service.enviar_email(
+            email_service.enviar_tras_commit(
                 db,
                 existente.email,
                 "Continuá tu preinscripción - Posgrado UTN FRLP",
@@ -128,19 +137,106 @@ def crear_preinscripcion(db: Session, data: LegajoCreate) -> Legajo:
     return legajo
 
 
-def guardar_borrador(db: Session, email: str, datos: dict) -> BorradorInscripcion:
+def _token_valido(esperado: str | None, recibido: str | None) -> bool:
+    return bool(recibido and esperado and secrets.compare_digest(recibido, esperado))
+
+
+def _link_enviado_hace_poco(db: Session, tipo: str, destinatario: str) -> bool:
+    """Evita usar los endpoints públicos para llenar de emails una casilla ajena."""
+    desde = ahora() - timedelta(minutes=MINUTOS_ENTRE_LINKS)
+    return (
+        db.query(Notificacion.id)
+        .filter(
+            Notificacion.tipo == tipo,
+            Notificacion.destinatario == destinatario,
+            Notificacion.created_at >= desde,
+        )
+        .first()
+        is not None
+    )
+
+
+def guardar_borrador(db: Session, email: str, datos: dict, token: str | None) -> bool:
+    """Guarda el borrador del formulario (RF-CORE-001: recuperación de borrador).
+
+    Con el token del enlace que se envió a ese correo, actualiza los datos y
+    devuelve True. Sin token válido nunca pisa un borrador existente: si no
+    había borrador lo crea, y en ambos casos envía el enlace al correo (solo
+    quien lo recibe puede retomarlo). Devuelve False.
+    """
     borrador = db.get(BorradorInscripcion, email)
-    if borrador:
+    if borrador and _token_valido(borrador.token, token):
         borrador.datos = datos
-    else:
+        db.commit()
+        return True
+
+    if borrador is None:
         borrador = BorradorInscripcion(email=email, datos=datos)
         db.add(borrador)
+    elif _link_enviado_hace_poco(db, TIPO_LINK_BORRADOR, email):
+        return False
+    if not borrador.token:
+        borrador.token = secrets.token_urlsafe(32)
+    asunto, cuerpo = plantillas_email.link_borrador(borrador.token)
+    _, registro = plantillas_email.link_borrador(plantillas_email.PASSWORD_OCULTA)
+    email_service.enviar_tras_commit(
+        db, email, asunto, cuerpo, tipo=TIPO_LINK_BORRADOR, cuerpo_registro=registro
+    )
     db.commit()
-    return borrador
+    return False
 
 
-def obtener_borrador(db: Session, email: str) -> BorradorInscripcion | None:
-    return db.get(BorradorInscripcion, email.strip().lower())
+def obtener_borrador(db: Session, token: str | None) -> BorradorInscripcion | None:
+    """El borrador se lee solo con el token del enlace, nunca por email."""
+    if not token:
+        return None
+    borrador = db.query(BorradorInscripcion).filter(BorradorInscripcion.token == token).first()
+    return borrador if borrador and _token_valido(borrador.token, token) else None
+
+
+# Estados en los que la preinscripción ya terminó: no se reenvía el enlace.
+ESTADOS_FINALES = (
+    EstadoLegajo.RECHAZADO.value,
+    EstadoLegajo.VENCIDO.value,
+    EstadoLegajo.BAJA.value,
+    EstadoLegajo.GRADUADO.value,
+)
+
+
+def reenviar_acceso(db: Session, email: str, numero_documento: str) -> None:
+    """Envía un enlace de acceso nuevo al email REGISTRADO del legajo vigente
+    que coincide con email + documento. No informa si existe: el router
+    responde siempre lo mismo y el token nunca sale en la respuesta.
+
+    Se genera un token nuevo (el enlace anterior deja de funcionar) y el email
+    sale después del commit, para no mandar un enlace que no quedó guardado.
+    """
+    legajos = (
+        db.query(Legajo)
+        .filter(
+            func.lower(Legajo.email) == email,
+            Legajo.dni == numero_documento,
+            Legajo.estado.notin_(ESTADOS_FINALES),
+        )
+        .all()
+    )
+    if not legajos or _link_enviado_hace_poco(db, TIPO_LINK_ACCESO, legajos[0].email):
+        return
+    for legajo in legajos:
+        legajo.token_aspirante = secrets.token_urlsafe(32)
+        datos = (legajo.nombre, legajo.numero_seguimiento, legajo.id)
+        asunto, cuerpo = plantillas_email.link_acceso_aspirante(*datos, legajo.token_aspirante)
+        _, registro = plantillas_email.link_acceso_aspirante(*datos, plantillas_email.PASSWORD_OCULTA)
+        email_service.enviar_tras_commit(
+            db,
+            legajo.email,
+            asunto,
+            cuerpo,
+            tipo=TIPO_LINK_ACCESO,
+            referencia=legajo.id,
+            cuerpo_registro=registro,
+        )
+    db.commit()
 
 
 def autorizar_aspirante(legajo: Legajo, token: str | None) -> bool:

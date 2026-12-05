@@ -1,6 +1,8 @@
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -25,9 +27,26 @@ def listar_cohortes(db: Session = Depends(get_db)):
 def crear_cohorte(body: CohorteCreate, db: Session = Depends(get_db), _: Usuario = Depends(coordinacion)):
     if db.query(Cohorte.id).filter(Cohorte.nombre == body.nombre).first():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ya existe una cohorte con ese nombre.")
-    cohorte = Cohorte(**body.model_dump(), inscripcion_abierta=False, ultimo_secuencial=0)
+    datos = body.model_dump()
+    if datos["numero"] is None:
+        maximo = db.query(func.max(Cohorte.numero)).filter(Cohorte.anio == body.anio).scalar()
+        datos["numero"] = (maximo or 0) + 1
+    elif db.query(Cohorte.id).filter(Cohorte.anio == body.anio, Cohorte.numero == datos["numero"]).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Ya existe la cohorte número {datos['numero']} del año {body.anio}.",
+        )
+    cohorte = Cohorte(**datos, inscripcion_abierta=False, ultimo_secuencial=0)
     db.add(cohorte)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Dos altas simultáneas tomaron el mismo número: la restricción única lo frena.
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Otra cohorte tomó ese número al mismo tiempo. Intentá de nuevo.",
+        ) from None
     db.refresh(cohorte)
     return cohorte
 

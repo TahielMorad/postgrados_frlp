@@ -9,8 +9,9 @@ Dos formas de enviar:
 - enviar_email: envía en el momento (dentro de la transacción en curso).
 - enviar_tras_commit: registra la notificación y envía recién cuando la
   transacción hace commit; si hay rollback, no se envía nada. Es la que usan
-  los avisos nuevos (credenciales del alumno, entregas del trabajo final) para
-  no avisar algo que no quedó guardado.
+  las transiciones del legajo, los jobs y los avisos de credenciales y entregas
+  para no avisar algo que no quedó guardado ni esperar al SMTP con la
+  transacción abierta.
 """
 import logging
 import smtplib
@@ -188,9 +189,14 @@ def notificar_rol(
 
 
 def notificar_coordinadores(
-    db: Session, asunto: str, cuerpo: str, tipo: str, referencia: str | None = None
+    db: Session,
+    asunto: str,
+    cuerpo: str,
+    tipo: str,
+    referencia: str | None = None,
+    tras_commit: bool = False,
 ) -> int:
-    return notificar_rol(db, Rol.COORDINADOR.value, asunto, cuerpo, tipo, referencia)
+    return notificar_rol(db, Rol.COORDINADOR.value, asunto, cuerpo, tipo, referencia, tras_commit)
 
 
 def enviar_prueba(db: Session, destinatario: str) -> Notificacion:

@@ -113,7 +113,7 @@ def test_rate_limit_formulario_publico(client, catalogo):
     limiter.reset()
     try:
         codigos = [
-            client.get("/api/v1/inscripciones/borrador", params={"email": "x@example.com"}).status_code
+            client.get("/api/v1/inscripciones/borrador").status_code
             for _ in range(11)
         ]
     finally:
@@ -132,3 +132,61 @@ def test_login_y_me(client, coordinador):
     assert me.json()["rol"] == "COORDINADOR"
     assert client.post("/api/v1/auth/login", json={"email": coordinador.email, "password": "mal"}).status_code == 401
     assert client.get("/api/v1/auth/me", headers={"Authorization": "Bearer basura"}).status_code == 401
+
+
+def test_exportacion_excel_escapa_formulas(client, db, catalogo, coordinador):
+    maliciosos = ['=HYPERLINK("http://x","y")', "+1+1", "-2+3", "@SUM(A1)"]
+    for i, apellido in enumerate(maliciosos):
+        db.add(
+            Legajo(
+                cohorte_id=catalogo["cohorte"].id, carrera_id="car-esp", dni=f"3000000{i}",
+                apellido=apellido, nombre="Ana", email=f"m{i}@example.com", estado="PENDIENTE",
+            )
+        )
+    db.commit()
+    poblar(db, catalogo)
+    r = client.get("/api/v1/reportes/legajos.xlsx", headers=auth(coordinador))
+    assert r.status_code == 200
+    libro = load_workbook(BytesIO(r.content))
+    for hoja in libro.worksheets:
+        assert all(c.data_type != "f" for fila in hoja.iter_rows() for c in fila)
+    nombres = [fila[1].value for fila in libro["Legajos"].iter_rows(min_row=2)]
+    for malicioso in maliciosos:
+        assert any(n.startswith("'" + malicioso) for n in nombres)
+    assert any(n.startswith("Pérez") for n in nombres)
+
+
+def test_cohorte_sin_numero_recibe_el_siguiente_del_anio(client, db, catalogo, coordinador):
+    h = auth(coordinador)
+    r = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Cohorte 2026 B"}, headers=h)
+    assert r.status_code == 201, r.text
+    assert r.json()["numero"] == 2
+    r = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Cohorte 2026 C"}, headers=h)
+    assert r.json()["numero"] == 3
+    r = client.post("/api/v1/cohortes", json={"anio": 2030, "nombre": "Cohorte 2030"}, headers=h)
+    assert r.json()["numero"] == 1
+
+
+def test_cohorte_con_numero_repetido_da_409(client, db, catalogo, coordinador):
+    h = auth(coordinador)
+    r = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Otra", "numero": 1}, headers=h)
+    assert r.status_code == 409
+    r = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Otra", "numero": 5}, headers=h)
+    assert r.status_code == 201 and r.json()["numero"] == 5
+    r = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Sin numero"}, headers=h)
+    assert r.json()["numero"] == 6
+
+
+def test_legajos_aprobados_en_dos_cohortes_del_mismo_anio_tienen_prefijos_distintos(
+    client, db, catalogo, coordinador
+):
+    from tests.core.test_workflow import nuevo_legajo, patch_estado
+
+    h = auth(coordinador)
+    segunda = client.post("/api/v1/cohortes", json={"anio": 2026, "nombre": "Cohorte 2026 B"}, headers=h).json()
+    a = nuevo_legajo(db, catalogo, dni="30000001")
+    b = nuevo_legajo(db, catalogo, dni="30000002")
+    b.cohorte_id = segunda["id"]
+    db.commit()
+    assert patch_estado(client, coordinador, a, "COMPLETADO").json()["numeroLegajo"] == "26-001-001"
+    assert patch_estado(client, coordinador, b, "COMPLETADO").json()["numeroLegajo"] == "26-002-001"

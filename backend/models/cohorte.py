@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, Column, Date, Integer, String
+from sqlalchemy import Boolean, Column, Date, Integer, String, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from database import Base
@@ -8,6 +8,8 @@ from database import Base
 
 class Cohorte(Base):
     __tablename__ = "cohortes"
+    # El número de legajo (AA-CCC-SSS) depende de (año, número): no puede repetirse.
+    __table_args__ = (UniqueConstraint("anio", "numero", name="uq_cohortes_anio_numero"),)
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     anio = Column(Integer, nullable=False)

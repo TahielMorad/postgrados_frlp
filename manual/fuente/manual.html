@@ -99,6 +99,7 @@
         <li><a href="#formulario">Completar el formulario</a></li>
         <li><a href="#documentos">Adjuntar la documentación y enviar</a></li>
         <li><a href="#seguimiento">Seguimiento y correcciones</a></li>
+        <li><a href="#recuperar-acceso">Perdí el link de mi inscripción</a></li>
       </ol></li>
     <li><a href="#coordinacion">3. Coordinación</a>
       <ol>
@@ -114,7 +115,16 @@
     <li><a href="#docente">4. Docentes</a></li>
     <li><a href="#cpr">5. Comisión de Posgrado Regional (CPR)</a></li>
     <li><a href="#alumno">6. Alumnos: mi trabajo final</a></li>
-    <li><a href="#anexos">7. Anexos</a>
+    <li><a href="#instalacion">7. Instalación y puesta en marcha</a>
+      <ol>
+        <li><a href="#inst-requisitos">Requisitos</a></li>
+        <li><a href="#inst-levantar">Levantar el sistema</a></li>
+        <li><a href="#inst-variables">Variables de entorno</a></li>
+        <li><a href="#inst-cuentas">Cuentas de prueba</a></li>
+        <li><a href="#inst-tests">Correr los tests</a></li>
+        <li><a href="#inst-sin-docker">Desarrollo sin Docker</a></li>
+      </ol></li>
+    <li><a href="#anexos">8. Anexos</a>
       <ol>
         <li><a href="#estados">Estados del legajo</a></li>
         <li><a href="#semaforo">Semáforo de riesgo académico</a></li>
@@ -196,7 +206,7 @@
     <img src="capturas/03_inscripcion.png" alt="Formulario de inscripción">
     <figcaption>Figura 5. Formulario de inscripción.</figcaption>
   </figure>
-  <div class="nota"><strong>Guardar y seguir más tarde</strong>Con <span class="ui">Guardar borrador</span> se guardan tus datos con tu correo principal. Para retomarlos desde cualquier dispositivo, escribí el mismo correo y usá <span class="ui">Recuperar borrador de este correo</span>.</div>
+  <div class="nota"><strong>Guardar y seguir más tarde</strong>Con <span class="ui">Guardar borrador</span> se guardan tus datos con tu correo principal y te llega un email con un enlace. Para retomarlos desde cualquier dispositivo, abrí ese enlace: escribir el correo no alcanza para recuperar un borrador, así que guardá el email. Si el enlace deja de ser válido, el sistema avisa "El enlace del borrador no es válido. Abrí el último enlace que te enviamos por email."</div>
   <div class="importante"><strong>Datos únicos</strong>No puede haber dos preinscripciones con el mismo DNI o el mismo email en la cohorte actual. Si ya empezaste una con tu DNI y no la enviaste, el sistema te reenvía por email el link para continuarla.</div>
   <figure class="movil">
     <img src="capturas/50_movil_inscripcion.png" alt="Formulario en el celular">
@@ -232,6 +242,15 @@
     <li>Si la coordinación encuentra un problema, tu preinscripción queda <span class="chip amarillo">Observado</span> y te llega un email con el comentario. Entrá con el link, corregí la documentación y volvé a enviar.</li>
     <li>Si es aprobada, recibís un email con tu <b>número de legajo</b> y tus <b>datos de acceso</b> como alumno. La vacante queda reservada por <b>30 días corridos</b> hasta que la coordinación registre la matrícula.</li>
   </ul>
+
+  <h2 id="recuperar-acceso">Perdí el link de mi inscripción</h2>
+  <p>Si ya enviaste el formulario y perdiste el link para seguir con la documentación o consultar el estado, podés pedir uno nuevo:</p>
+  <ol>
+    <li>En <span class="ui">Inscripción</span> presioná <span class="ui">Pedí un enlace nuevo</span> (junto a "¿Ya te inscribiste y perdiste el enlace?"). Desde la pantalla de documentación, el mismo pedido está en "¿El enlace no funciona o es de otra inscripción? Pedí uno nuevo".</li>
+    <li>En "¿Perdiste el enlace de tu inscripción?" completá <span class="ui">Correo principal</span> y <span class="ui">Número de documento</span> (7 u 8 dígitos, sin puntos), los mismos con los que te inscribiste.</li>
+    <li>Presioná <span class="ui">Enviarme un enlace nuevo</span>. Te llega un email con el enlace nuevo al correo registrado.</li>
+  </ol>
+  <div class="importante"><strong>Qué tener en cuenta</strong>El enlace anterior deja de funcionar apenas se genera el nuevo. Por seguridad, el sistema responde siempre lo mismo, coincidan o no los datos: "Si los datos coinciden con una preinscripción en curso, en unos minutos vas a recibir un email en el correo registrado con un enlace nuevo de acceso." El enlace solo se envía al correo registrado y no se envía si la preinscripción está cerrada (rechazada, vencida o dada de baja). Si pedís varios seguidos, el sistema espera unos minutos entre envíos.</div>
 </section>
 
 <!-- ═══════════════════════════ 3. COORDINACIÓN ═══════════════════════════ -->
@@ -457,9 +476,80 @@
   <div class="importante"><strong>¿Por qué no puedo subir otra versión?</strong>No se puede subir mientras la última entrega está en corrección o después de que fue aprobada. Tampoco si el CPR todavía no registró tu trabajo final o si tu legajo no está activo. La pantalla te indica cuál es el motivo.</div>
 </section>
 
-<!-- ═══════════════════════════ 7. ANEXOS ═══════════════════════════ -->
+<!-- ═══════════════════════════ 7. INSTALACIÓN ═══════════════════════════ -->
+<section class="capitulo" id="instalacion">
+  <h1>7. Instalación y puesta en marcha</h1>
+  <p>Este capítulo es para quien instala u opera el sistema. Describe el ambiente de desarrollo con Docker, que es el que trae el repositorio. El detalle paso a paso está en <code>onboarding/SETUP_LOCAL.md</code>.</p>
+
+  <h2 id="inst-requisitos">Requisitos</h2>
+  <ul>
+    <li>Git, Docker 24 o superior y Docker Compose v2 (viene con Docker Desktop).</li>
+    <li>No hace falta instalar Python ni Node: el backend, el frontend y la base de datos (PostgreSQL 18.6) corren en contenedores.</li>
+    <li>En Windows, usá PowerShell o Git Bash.</li>
+  </ul>
+
+  <h2 id="inst-levantar">Levantar el sistema</h2>
+  <ol>
+    <li>Clonar el repositorio y entrar a la carpeta.</li>
+    <li>Copiar la configuración de ejemplo: <code>cp .env.example .env</code>. Para desarrollo no hace falta cambiar nada.</li>
+    <li>Levantar todo: <code>docker compose up</code> (con <code>-d</code> queda en segundo plano).</li>
+  </ol>
+  <p>La primera vez tarda unos minutos porque construye las imágenes. Al arrancar, el backend aplica las migraciones de la base y carga los datos de prueba solo. Para detener el sistema: <code>docker compose down</code> (con <code>-v</code> también borra la base de datos).</p>
+  <table>
+    <tr><th>Qué</th><th>Dirección</th></tr>
+    <tr><td>Frontend (la aplicación)</td><td><code>http://localhost:5173</code></td></tr>
+    <tr><td>Backend (verificación de que está vivo)</td><td><code>http://localhost:8000/health</code></td></tr>
+    <tr><td>Documentación de la API (Swagger)</td><td><code>http://localhost:8000/api/docs</code> (solo con <code>ENVIRONMENT=development</code>)</td></tr>
+    <tr><td>Base de datos PostgreSQL</td><td><code>localhost:5432</code></td></tr>
+  </table>
+  <div class="nota"><strong>Emails en desarrollo</strong>El compose no incluye una bandeja de emails. Con <code>EMAIL_BACKEND=console</code> los emails se muestran en el log del backend (<code>docker compose logs -f backend</code>) y en <span class="ui">Sistema</span> de Coordinación.</div>
+
+  <h2 id="inst-variables">Variables de entorno</h2>
+  <p>Se definen en el archivo <code>.env</code>. Las principales:</p>
+  <table>
+    <tr><th>Variable</th><th>Para qué sirve</th></tr>
+    <tr><td><code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>DB_NAME</code>, <code>DB_PORT</code></td><td>Base de datos. Cambiá <code>DB_PORT</code> si ya tenés un Postgres local en el 5432.</td></tr>
+    <tr><td><code>BACKEND_PORT</code>, <code>FRONTEND_PORT</code></td><td>Puertos publicados (8000 y 5173).</td></tr>
+    <tr><td><code>JWT_SECRET</code></td><td>Secreto de las sesiones. En producción, uno propio de al menos 32 caracteres.</td></tr>
+    <tr><td><code>ENVIRONMENT</code></td><td><code>development</code> publica <code>/api/docs</code>; en producción, <code>production</code>.</td></tr>
+    <tr><td><code>CORS_ORIGINS</code></td><td>Orígenes del frontend autorizados.</td></tr>
+    <tr><td><code>FRONTEND_URL</code></td><td>URL pública del frontend, usada para armar los links de los emails.</td></tr>
+    <tr><td><code>EMAIL_BACKEND</code></td><td><code>console</code> (solo log) o <code>smtp</code> (envío real).</td></tr>
+    <tr><td><code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USER</code>, <code>SMTP_PASSWORD</code>, <code>SMTP_FROM</code>, <code>SMTP_TLS</code></td><td>Servidor y cuenta de envío cuando <code>EMAIL_BACKEND=smtp</code>. Se prueba con <span class="ui">Enviar email de prueba</span> en Coordinación → Sistema.</td></tr>
+    <tr><td><code>SCHEDULER_ENABLED</code>, <code>SCHEDULER_HORA</code></td><td>Tareas automáticas diarias (vencimientos, semáforo, recordatorios): si están activas y a qué hora corren (por defecto, 2).</td></tr>
+    <tr><td><code>RATE_LIMIT_INSCRIPCION</code></td><td>Límite de envíos del formulario público por IP (por defecto <code>10/hour</code>).</td></tr>
+    <tr><td><code>SEED_*_PASSWORD</code></td><td>Contraseñas de los usuarios de prueba.</td></tr>
+  </table>
+
+  <h2 id="inst-cuentas">Cuentas de prueba</h2>
+  <p>Al arrancar se cargan usuarios, legajos de ejemplo, seminarios y trabajos finales para poder probar todos los roles.</p>
+  <table>
+    <tr><th>Rol</th><th>Correo</th><th>Contraseña</th></tr>
+    <tr><td>Coordinación</td><td><code>admin@fenix.test</code></td><td><code>Admin1234!</code></td></tr>
+    <tr><td>Docente</td><td><code>docente@fenix.test</code></td><td><code>Docente1234!</code></td></tr>
+    <tr><td>CPR</td><td><code>cpr@fenix.test</code></td><td><code>Cpr1234!</code></td></tr>
+    <tr><td>Alumno</td><td><code>alumno@fenix.test</code></td><td><code>Alumno1234!</code></td></tr>
+  </table>
+  <div class="importante"><strong>Solo para desarrollo</strong>Estas cuentas y contraseñas son públicas. No las uses en un ambiente real: cambiá los valores <code>SEED_*_PASSWORD</code> y <code>JWT_SECRET</code>.</div>
+
+  <h2 id="inst-tests">Correr los tests</h2>
+  <ul>
+    <li>Backend: <code>cd backend &amp;&amp; uv run pytest</code> (con <code>--cov</code> mide la cobertura).</li>
+    <li>Frontend: <code>cd frontend &amp;&amp; pnpm test</code> (Vitest).</li>
+  </ul>
+
+  <h2 id="inst-sin-docker">Desarrollo sin Docker</h2>
+  <p>Se puede correr el backend y el frontend a mano, con la base de datos en Docker o un PostgreSQL propio. Hace falta <b>uv</b> (Python 3.12) y <b>pnpm</b> (Node 20.19 o superior), y apuntar <code>DATABASE_URL</code> del <code>.env</code> a la base.</p>
+  <ul>
+    <li>Backend: <code>cd backend &amp;&amp; uv sync &amp;&amp; uv run python init_db.py &amp;&amp; uv run uvicorn main:app --reload</code></li>
+    <li>Frontend: <code>cd frontend &amp;&amp; pnpm install &amp;&amp; pnpm dev</code></li>
+  </ul>
+  <p>Más detalle y solución de problemas: <code>onboarding/SETUP_LOCAL.md</code>.</p>
+</section>
+
+<!-- ═══════════════════════════ 8. ANEXOS ═══════════════════════════ -->
 <section class="capitulo" id="anexos">
-  <h1>7. Anexos</h1>
+  <h1>8. Anexos</h1>
 
   <h2 id="estados">Estados del legajo</h2>
   <table>
@@ -508,8 +598,10 @@
     <tr><th>Mensaje o situación</th><th>Qué hacer</th></tr>
     <tr><td>"Solo se aceptan archivos en formato PDF"</td><td>Convertí el documento a PDF (por ejemplo, con "Imprimir → Guardar como PDF") y volvé a subirlo.</td></tr>
     <tr><td>"El archivo es demasiado grande. Máximo permitido: 5MB"</td><td>Escaneá con menor resolución o comprimí el PDF.</td></tr>
-    <tr><td>"El período de inscripción está cerrado"</td><td>Todavía no se abrió la inscripción de la cohorte. Podés guardar un borrador y enviarlo cuando se abra.</td></tr>
+    <tr><td>"El período de inscripción está cerrado"</td><td>Todavía no se abrió la inscripción de la cohorte. Podés guardar un borrador y retomarlo cuando se abra, con el enlace que te llega por email.</td></tr>
     <tr><td>"Ya existe una preinscripción con este DNI para la cohorte actual"</td><td>Ya hay una preinscripción con ese DNI. Si no la terminaste, revisá tu email: te reenviamos el link para continuarla.</td></tr>
+    <tr><td>"El enlace del borrador no es válido. Abrí el último enlace que te enviamos por email."</td><td>El borrador solo se recupera con el enlace del último email. Si no lo tenés, guardá el borrador de nuevo desde el formulario.</td></tr>
+    <tr><td>Perdí el link de mi inscripción</td><td>Pedí uno nuevo con <span class="ui">Pedí un enlace nuevo</span>, con tu correo principal y tu documento. El anterior deja de funcionar.</td></tr>
     <tr><td>"Faltan documentos obligatorios"</td><td>Adjuntá los documentos que lista la pantalla y volvé a enviar.</td></tr>
     <tr><td>"Credenciales inválidas"</td><td>Revisá el correo y la contraseña. Los alumnos pueden pedir a la coordinación que reenvíe las credenciales.</td></tr>
     <tr><td>Me pide cambiar la contraseña</td><td>Estás usando la contraseña provisoria: elegí una nueva para continuar.</td></tr>
