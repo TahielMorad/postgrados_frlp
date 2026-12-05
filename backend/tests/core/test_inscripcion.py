@@ -1,6 +1,9 @@
 """RF-CORE-001: formulario de inscripción público."""
+import re
+
 import pytest
 
+from models.borrador import BorradorInscripcion
 from models.legajo import Legajo
 from models.notificacion import Notificacion
 from tests.conftest import datos_inscripcion
@@ -86,18 +89,86 @@ def test_inscripcion_cerrada_br009(client, db, catalogo):
     assert "inscripción está cerrado" in r.json()["detail"]
 
 
-def test_recuperacion_de_borrador_por_email(client, catalogo):
+BORRADOR = "/api/v1/inscripciones/borrador"
+
+
+def _token_del_email(email: dict) -> str:
+    return re.search(r"borrador=([\w-]+)", email["cuerpo"]).group(1)
+
+
+def test_recuperacion_de_borrador_con_el_enlace_del_email(client, catalogo, emails_enviados):
     datos = {"nombre": "Ana", "apellido": "Pérez", "ciudad": "La Plata"}
-    r = client.put("/api/v1/inscripciones/borrador", json={"email": "Ana@Example.com", "datos": datos})
+    r = client.put(BORRADOR, json={"email": "Ana@Example.com", "datos": datos})
+    assert r.status_code == 202
+    assert r.json()["actualizado"] is False
+    assert "token" not in r.text
+    # El enlace llega solo al correo del borrador.
+    assert [e["para"] for e in emails_enviados] == ["ana@example.com"]
+    token = _token_del_email(emails_enviados[0])
+
+    r = client.get(BORRADOR, headers={"X-Borrador-Token": token})
     assert r.status_code == 200
-    r = client.get("/api/v1/inscripciones/borrador", params={"email": "ana@example.com"})
+    assert r.json() == {"email": "ana@example.com", "datos": datos}
+
+    # Con el token, los cambios se guardan sin otro email.
+    nuevos = {**datos, "ciudad": "Berisso"}
+    r = client.put(BORRADOR, json={"email": "ana@example.com", "datos": nuevos}, headers={"X-Borrador-Token": token})
     assert r.status_code == 200
-    assert r.json()["datos"] == datos
+    assert r.json()["actualizado"] is True
+    assert client.get(BORRADOR, headers={"X-Borrador-Token": token}).json()["datos"] == nuevos
+    assert len(emails_enviados) == 1
 
 
-def test_borrador_inexistente_404(client, catalogo):
-    r = client.get("/api/v1/inscripciones/borrador", params={"email": "nadie@example.com"})
-    assert r.status_code == 404
+def test_borrador_no_se_lee_por_email_sin_token(client, catalogo, emails_enviados):
+    client.put(BORRADOR, json={"email": "ana@example.com", "datos": {"nombre": "Ana", "dni": "30456789"}})
+    for headers in ({}, {"X-Borrador-Token": "token-inventado"}):
+        r = client.get(BORRADOR, params={"email": "ana@example.com"}, headers=headers)
+        assert r.status_code == 404
+        assert "Ana" not in r.text and "30456789" not in r.text
+    # Mismo 404 que para un correo sin borrador: no revela si existe.
+    r_inexistente = client.get(BORRADOR, params={"email": "nadie@example.com"})
+    assert r_inexistente.status_code == 404
+    assert r_inexistente.json() == client.get(BORRADOR, params={"email": "ana@example.com"}).json()
+
+
+def test_borrador_ajeno_no_se_pisa_sin_token(client, db, catalogo, emails_enviados):
+    original = {"nombre": "Ana", "ciudad": "La Plata"}
+    client.put(BORRADOR, json={"email": "ana@example.com", "datos": original})
+    token = _token_del_email(emails_enviados[0])
+
+    r_nuevo = client.put(BORRADOR, json={"email": "otra@example.com", "datos": {"nombre": "Eva"}})
+    for headers in ({}, {"X-Borrador-Token": "token-inventado"}):
+        r = client.put(BORRADOR, json={"email": "ana@example.com", "datos": {"nombre": "Intruso"}}, headers=headers)
+        # Misma respuesta que al crear un borrador nuevo: no revela si existía.
+        assert r.status_code == 202
+        assert r.json() == r_nuevo.json()
+    assert db.get(BorradorInscripcion, "ana@example.com").datos == original
+    # Tampoco sirve el token de otro borrador.
+    token_otra = _token_del_email(emails_enviados[1])
+    r = client.put(
+        BORRADOR,
+        json={"email": "ana@example.com", "datos": {"nombre": "Intruso"}},
+        headers={"X-Borrador-Token": token_otra},
+    )
+    assert r.status_code == 202
+    db.expire_all()
+    assert db.get(BorradorInscripcion, "ana@example.com").datos == original
+    assert client.get(BORRADOR, headers={"X-Borrador-Token": token}).json()["datos"] == original
+
+
+def test_reenvio_del_enlace_del_borrador_limitado(client, catalogo, emails_enviados):
+    client.put(BORRADOR, json={"email": "ana@example.com", "datos": {"nombre": "Ana"}})
+    for _ in range(3):
+        client.put(BORRADOR, json={"email": "ana@example.com", "datos": {"nombre": "Ana"}})
+    # El dueño ya tiene el enlace: no se repite el email en los minutos siguientes.
+    assert len(emails_enviados) == 1
+
+
+def test_el_registro_del_email_no_guarda_el_token(client, db, catalogo, emails_enviados):
+    client.put(BORRADOR, json={"email": "ana@example.com", "datos": {"nombre": "Ana"}})
+    token = _token_del_email(emails_enviados[0])
+    registro = db.query(Notificacion).filter(Notificacion.tipo == "LINK_BORRADOR").one()
+    assert token not in registro.cuerpo
 
 
 def test_opciones_del_formulario(client, catalogo):

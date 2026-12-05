@@ -1,8 +1,8 @@
-"""Textos de los emails del alumno y del trabajo final.
+"""Textos de los emails del aspirante, del alumno y del trabajo final.
 
 Cada función devuelve (asunto, cuerpo). Las que llevan la contraseña
-provisoria aceptan `password` y se llaman dos veces: con la contraseña real
-para el envío y con PASSWORD_OCULTA para el texto que queda registrado en la
+provisoria (o un token de acceso) se llaman dos veces: con el dato real para
+el envío y con PASSWORD_OCULTA para el texto que queda registrado en la
 tabla `notificaciones`.
 """
 from config import settings
@@ -24,6 +24,17 @@ def _bloque_acceso(email: str, password: str) -> str:
         "Por seguridad, el sistema te va a pedir que cambies la contraseña "
         "en tu primer ingreso. No compartas este email."
     )
+
+
+def link_borrador(token: str) -> tuple[str, str]:
+    asunto = "Tu borrador de preinscripción - Posgrado UTN FRLP"
+    cuerpo = (
+        "Hola:\n\n"
+        "Guardamos el borrador de tu preinscripción. Para retomarlo, desde este u otro "
+        f"dispositivo, abrí este enlace:\n{_url(f'/inscripcion?borrador={token}')}\n\n"
+        "El enlace es personal: no lo compartas. Si no fuiste vos, ignorá este email."
+    )
+    return asunto, cuerpo + FIRMA
 
 
 def aprobacion_con_credenciales(

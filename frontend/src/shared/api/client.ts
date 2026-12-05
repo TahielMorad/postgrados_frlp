@@ -85,6 +85,8 @@ function codigoDe(data: unknown): string | undefined {
 export interface OpcionesApi extends RequestInit {
   /** Token secreto del aspirante (header X-Legajo-Token). */
   legajoToken?: string | null;
+  /** Token del enlace de un borrador del formulario (header X-Borrador-Token). */
+  borradorToken?: string | null;
 }
 
 function construirHeaders(options: OpcionesApi): Headers {
@@ -95,6 +97,8 @@ function construirHeaders(options: OpcionesApi): Headers {
   const token = localStorage.getItem(AUTH_TOKEN_KEY);
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (options.legajoToken) headers.set("X-Legajo-Token", options.legajoToken);
+  if (options.borradorToken)
+    headers.set("X-Borrador-Token", options.borradorToken);
   return headers;
 }
 
@@ -102,8 +106,13 @@ async function ejecutar(
   endpoint: string,
   options: OpcionesApi,
 ): Promise<Response> {
-  const { legajoToken: _legajoToken, ...init } = options;
+  const {
+    legajoToken: _legajoToken,
+    borradorToken: _borradorToken,
+    ...init
+  } = options;
   void _legajoToken;
+  void _borradorToken;
   const url = `${BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
   let response: Response;

@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "../../../shared/components/Button";
 import { FeedbackMessage } from "../../../shared/components/FeedbackMessage";
 import {
@@ -16,6 +16,8 @@ import {
   fetchOpciones,
   guardarBorradorApi,
   guardarInscripcionEnCurso,
+  guardarTokenBorrador,
+  leerTokenBorrador,
   recuperarBorradorApi,
 } from "../api/inscripcionApi";
 
@@ -47,6 +49,8 @@ type EstadoBorrador =
 
 export function InscripcionForm() {
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tokenDelEnlace = params.get("borrador");
   const opciones = useCarga(fetchOpciones, []);
   const carrerasDisponibles =
     opciones.estado.tipo === "ok" ? opciones.estado.datos.carreras : [];
@@ -61,6 +65,11 @@ export function InscripcionForm() {
     null,
   );
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
+  // RF-CORE-001: el borrador se retoma con el enlace que llega por email
+  // (?borrador=token); nunca solo con el correo.
+  const [tokenBorrador, setTokenBorrador] = useState<string | null>(
+    () => tokenDelEnlace ?? leerTokenBorrador(),
+  );
 
   const {
     register,
@@ -97,6 +106,39 @@ export function InscripcionForm() {
       control,
       name: "motivacion",
     }) ?? "";
+
+  useEffect(() => {
+    // El token no queda en la barra de direcciones ni en el historial.
+    if (tokenDelEnlace) setParams({}, { replace: true });
+  }, [tokenDelEnlace, setParams]);
+
+  useEffect(() => {
+    if (!tokenBorrador) return;
+    let vigente = true;
+    recuperarBorradorApi(tokenBorrador)
+      .then(({ email, datos }) => {
+        if (!vigente) return;
+        guardarTokenBorrador(tokenBorrador);
+        reset({ ...valoresIniciales, ...datos, emailPrincipal: email });
+        setEstadoBorrador({
+          tipo: "exito",
+          mensaje:
+            "Recuperamos tu borrador. Los cambios que guardes se suman a este borrador.",
+        });
+      })
+      .catch((err: unknown) => {
+        if (!vigente) return;
+        guardarTokenBorrador(null);
+        setTokenBorrador(null);
+        setEstadoBorrador({
+          tipo: "error",
+          mensaje: mensajeDe(err, "No se pudo recuperar el borrador."),
+        });
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [tokenBorrador, reset]);
 
   useEffect(() => {
     if (!solicitaBeca) {
@@ -139,11 +181,16 @@ export function InscripcionForm() {
 
     try {
       const datos = getValues();
-      await guardarBorradorApi(datos.emailPrincipal, datos);
+      const res = await guardarBorradorApi(
+        datos.emailPrincipal,
+        datos,
+        tokenBorrador,
+      );
       setEstadoBorrador({
         tipo: "exito",
-        mensaje:
-          "Borrador guardado. Podés recuperarlo desde cualquier dispositivo con el mismo correo.",
+        mensaje: res.actualizado
+          ? "Borrador guardado. Podés retomarlo desde cualquier dispositivo con el enlace que te enviamos por email."
+          : res.mensaje,
       });
     } catch (err) {
       setEstadoBorrador({
@@ -153,40 +200,12 @@ export function InscripcionForm() {
     }
   }
 
-  async function recuperarBorrador() {
-    const emailValido = await trigger("emailPrincipal");
-
-    if (!emailValido) {
-      setEstadoBorrador({
-        tipo: "error",
-        mensaje:
-          "Ingresá el correo principal del borrador que querés recuperar.",
-      });
-      setFocus("emailPrincipal");
-      return;
-    }
-
-    try {
-      const { email, datos } = await recuperarBorradorApi(
-        getValues("emailPrincipal"),
-      );
-      reset({ ...valoresIniciales, ...datos, emailPrincipal: email });
-      setEstadoBorrador({
-        tipo: "exito",
-        mensaje: "Borrador recuperado correctamente.",
-      });
-    } catch (err) {
-      setEstadoBorrador({
-        tipo: "error",
-        mensaje: mensajeDe(err, "No se pudo recuperar el borrador."),
-      });
-    }
-  }
-
   async function onSubmit(data: InscripcionFormData) {
     setErrorEnvio(null);
     try {
       const res = await crearPreinscripcion(data);
+      // El backend borra el borrador al crear la preinscripción.
+      guardarTokenBorrador(null);
       guardarInscripcionEnCurso({
         id: res.id,
         token: res.token,
@@ -367,13 +386,10 @@ export function InscripcionForm() {
               <p className={errorClassName}>{errors.emailPrincipal.message}</p>
             )}
 
-            <button
-              type="button"
-              onClick={recuperarBorrador}
-              className="ui-text-link mt-2 text-sm"
-            >
-              Recuperar borrador de este correo
-            </button>
+            <p className="ui-help">
+              ¿Guardaste un borrador? Abrí el enlace que te enviamos a este
+              correo para retomarlo.
+            </p>
           </div>
 
           <div>
