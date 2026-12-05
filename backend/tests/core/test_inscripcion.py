@@ -1,4 +1,6 @@
 """RF-CORE-001: formulario de inscripción público."""
+import pytest
+
 from models.legajo import Legajo
 from models.notificacion import Notificacion
 from tests.conftest import datos_inscripcion
@@ -105,3 +107,41 @@ def test_opciones_del_formulario(client, catalogo):
     assert len(body["carreras"]) == 3
     assert body["cohorteAbierta"]["id"] == "coh-2026"
     assert "Redes sociales" in body["mediosConocimiento"]
+
+
+@pytest.mark.parametrize("dni", ["３１２２２３３３", "٣١٢٢٢٣٣٣", "0000001", "00001234"])
+def test_dni_no_ascii_o_invalido_se_rechaza(client, db, catalogo, dni):
+    r = client.post("/api/v1/legajos", json=datos_inscripcion(numeroDocumento=dni))
+    assert r.status_code == 422
+    assert db.query(Legajo).count() == 0
+
+
+def test_dni_con_digitos_unicode_no_esquiva_el_duplicado(client, db, catalogo):
+    assert client.post("/api/v1/legajos", json=datos_inscripcion(numeroDocumento="31222333")).status_code == 201
+    for dni in ("３１２２２３３３", "٣١٢٢٢٣٣٣"):
+        r = client.post(
+            "/api/v1/legajos",
+            json=datos_inscripcion(numeroDocumento=dni, emailPrincipal="otro@example.com"),
+        )
+        assert r.status_code == 422
+    assert db.query(Legajo).count() == 1
+
+
+def test_dni_con_cero_a_la_izquierda_se_normaliza_y_detecta_duplicado(client, db, catalogo):
+    r = client.post("/api/v1/legajos", json=datos_inscripcion(numeroDocumento="01222333"))
+    assert r.status_code == 201
+    assert db.query(Legajo).one().dni == "1222333"
+    r = client.post(
+        "/api/v1/legajos",
+        json=datos_inscripcion(numeroDocumento="1222333", emailPrincipal="otro@example.com"),
+    )
+    assert r.status_code == 409
+    assert "DNI" in r.json()["detail"]
+
+
+def test_pasaporte_sigue_la_misma_regla(client, db, catalogo):
+    r = client.post(
+        "/api/v1/legajos", json=datos_inscripcion(tipoDocumento="PASAPORTE", numeroDocumento="12345678")
+    )
+    assert r.status_code == 201
+    assert db.query(Legajo).one().dni == "12345678"
